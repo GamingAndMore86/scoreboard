@@ -1339,7 +1339,8 @@ dialog input[type=text]{width:100%;height:46px;padding:0 14px;background:var(--b
     {id:"dq50",c:"Karriere & Momente",ico:"🎯",t:"Double-Profi",d:"Double-Quote von mindestens 50 % bei 20+ Versuchen"},
     {id:"hot",c:"Karriere & Momente",ico:"🔥",t:"Heißläufer",d:"Eine Hot Streak erreicht"},
     {id:"ice",c:"Karriere & Momente",ico:"🧊",t:"Gefrierfach",d:"Eine Eiszeit erlebt",sec:1},
-    {id:"choke",c:"Karriere & Momente",ico:"🥶",t:"Nervenflattern",d:"Drei Matchdarts in Folge vergeben",sec:1}
+    {id:"choke",c:"Karriere & Momente",ico:"🥶",t:"Nervenflattern",d:"Drei Matchdarts in Folge vergeben",sec:1},
+    {id:"globe",c:"Karriere & Momente",ico:"🌍",t:"Globetrotter",d:"Around the World: jede Zahl von 1 bis 20 und das Bull mindestens einmal getroffen",sec:1}
   ];
   function achDef(id){return ACH.filter(function(a){return a.id===id;})[0];}
   function achCount(p){return Object.keys(p.ach||{}).filter(function(k){return !!achDef(k);}).length;}
@@ -1412,6 +1413,9 @@ dialog input[type=text]{width:100%;height:46px;padding:0 14px;background:var(--b
     var t20=(st.seg&&st.seg.T20)||0;if(t20>=25)put("t20_25");if(t20>=100)put("t20_100");
     if((p.dAtt||0)>=20&&(p.dHit||0)/p.dAtt>=0.5)put("dq50");
     if((st.br||0)>=5)put("breaker5");
+    var sg=st.seg||{},world=true;
+    for(var wn=1;wn<=20&&world;wn++){if(!((sg["S"+wn]||0)+(sg["D"+wn]||0)+(sg["T"+wn]||0)))world=false;}
+    if(world&&((sg.B25||0)+(sg.B50||0))>0)put("globe");
     return fresh;
   }
   function achHtml(p){
