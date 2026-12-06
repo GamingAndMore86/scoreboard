@@ -905,6 +905,7 @@
       var f9d=(f.f9d&&f.f9d[pid])||0;
       return {id:pid,name:p.name,color:colorOf(p),legs:(game.lw&&game.lw[pid])||0,darts:dn,pts:pts,
         avg:dn?pts/dn*3:null,f9:f9d?(f.f9p[pid]||0)/f9d*3:null,
+        sc:(f.sd&&f.sd[pid]>0)?((f.sp&&f.sp[pid])||0)/f.sd[pid]*3:null,
         max:gs.max||0,c180:gs.c180||0,c140:gs.c140||0,c100:gs.c100||0,hiCO:gs.hiCO||0,busts:gs.busts||0,
         dAtt:(game.dAtt&&game.dAtt[pid])||0,dHit:(game.dHit&&game.dHit[pid])||0,
         t20:(gs.seg&&gs.seg.T20)||0,tr:t.t,db:t.d,b50:t.b50,b25:t.b25,miss:t.m,bl:gs.bl||0,br:gs.brHit||0,bra:gs.brAtt||0};
@@ -920,6 +921,7 @@
       {sec:"Scoring"},
       {l:"Ø pro 3 Darts",v:function(r){return r.avg;},f:function(v){return fmt(v);},d:1},
       {l:"Erste 9 Ø",v:function(r){return r.f9;},f:function(v){return fmt(v);},d:1},
+      {l:"Ø Scoring",v:function(r){return r.sc==null?null:r.sc;},f:function(v){return fmt(v);},d:1,on:function(s){return s.rows.some(function(r){return r.sc!=null;});}},
       {l:"Höchste Runde",v:function(r){return r.max||null;},f:I,d:1},
       {l:"180er",v:function(r){return r.c180;},f:I,d:1},
       {l:"140–179",v:function(r){return r.c140;},f:I,d:1},
