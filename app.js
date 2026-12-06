@@ -448,8 +448,17 @@
   function dayKey(){var d=new Date(Date.now()-5*3600*1000);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
   function sess(){if(!session||session.day!==dayKey())session={day:dayKey(),hiCO:0,by:null};return session;}
   function crown(p){return !!(session&&session.day===dayKey()&&session.by===p.id&&session.hiCO>0);}
+  /* Scoring-Phase (Rest > 170 zu Beginn der Aufnahme) und Finish-Darts (ab Rest <= 170 bis zum Legsieg), nur Spiele ab 501 */
+  function phaseTrack(id,sum,bust,quiet){
+    if(!(game.start>301))return;
+    var f=fxs(),dn=game.throws.length;
+    f.sp=f.sp||{};f.sd=f.sd||{};f.fdl=f.fdl||{};f.fd=f.fd||{};f.fl=f.fl||{};
+    if(game.ts>170){f.sp[id]=(f.sp[id]||0)+(bust?0:sum);f.sd[id]=(f.sd[id]||0)+dn;}
+    else f.fdl[id]=(f.fdl[id]||0)+dn;
+    if(quiet&&!bust){f.fd[id]=(f.fd[id]||0)+(f.fdl[id]||0);f.fl[id]=(f.fl[id]||0)+1;f.fdl[id]=0;}
+  }
   function turnFx(id,p,gs,sum,bust,quiet){
-    var f=fxs(),col=colorOf(p),th=game.throws;
+    var f=fxs(),col=colorOf(p),th=game.throws;phaseTrack(id,sum,bust,quiet);
     f.last=f.last||{};f.tn=f.tn||{};f.f9p=f.f9p||{};f.f9d=f.f9d||{};
     f.last[id]=bust?-1:sum;f.tn[id]=(f.tn[id]||0)+1;
     if(f.tn[id]<=3){f.f9p[id]=(f.f9p[id]||0)+(bust?0:sum);f.f9d[id]=(f.f9d[id]||0)+(quiet?th.length:3);}
@@ -539,7 +548,7 @@
     if(game.pending.leg){
       game.legNo=(game.legNo||0)+1;
       game.ids.forEach(function(pid){game.rem[pid]=game.start;});
-      game.ld={};fxs().def={};fxs().dm={};fxs().tn={};fxs().last={};game.turn=((game.first||0)+game.legNo)%game.ids.length;game.throws=[];game.pending=null;game.marks=[];game.ts=game.start;
+      game.ld={};fxs().def={};fxs().dm={};fxs().tn={};fxs().last={};fxs().fdl={};game.turn=((game.first||0)+game.legNo)%game.ids.length;game.throws=[];game.pending=null;game.marks=[];game.ts=game.start;
       save();renderDart();return;
     }
     roundCheck();game.turn=(game.turn+1)%game.ids.length;game.throws=[];game.pending=null;game.marks=[];
@@ -764,7 +773,7 @@
   function mergeStats(p,id,won){
     var gs=game.gs&&game.gs[id],dn=game.darts[id]||0;
     var s=p.st=p.st||{g:0,darts:0,pts:0,turns:0,max:0,c180:0,c140:0,c100:0,busts:0,hiCO:0,seg:{},best:{}};
-    s.g++;s.darts+=dn;var fx9=game.fx||{};s.f9p=(s.f9p||0)+((fx9.f9p&&fx9.f9p[id])||0);s.f9d=(s.f9d||0)+((fx9.f9d&&fx9.f9d[id])||0);s.pts+=(game.ptsAcc&&game.ptsAcc[id]!=null)?game.ptsAcc[id]:game.start-game.rem[id];
+    s.g++;s.darts+=dn;var fx9=game.fx||{};s.f9p=(s.f9p||0)+((fx9.f9p&&fx9.f9p[id])||0);s.f9d=(s.f9d||0)+((fx9.f9d&&fx9.f9d[id])||0);["sp","sd","fd","fl"].forEach(function(k){s[k]=(s[k]||0)+((fx9[k]&&fx9[k][id])||0);});s.pts+=(game.ptsAcc&&game.ptsAcc[id]!=null)?game.ptsAcc[id]:game.start-game.rem[id];
     if(gs){
       s.turns+=gs.turns;s.legs=(s.legs||0)+(gs.legs||0);s.br=(s.br||0)+(gs.brHit||0);s.bra=(s.bra||0)+(gs.brAtt||0);s.max=Math.max(s.max,gs.max);s.c180+=gs.c180;s.c140+=gs.c140;s.c100+=gs.c100;s.busts+=gs.busts;s.hiCO=Math.max(s.hiCO,gs.hiCO);
       for(var k in gs.seg)s.seg[k]=(s.seg[k]||0)+gs.seg[k];
@@ -814,7 +823,7 @@
       return;
     }
     var tiles=tile("Ø pro 3 Darts",fmt(s.pts/s.darts*3),sNum(s.darts)+" Darts in "+s.g+(s.g===1?" Spiel":" Spielen"),true)+
-      tile("Ø erste 9 Darts",s.f9d?fmt(s.f9p/s.f9d*3):"–",s.f9d?"Leg-Start, pro 3 Darts":"")+tile("Höchste Runde",s.max||"–",s.turns?"aus "+sNum(s.turns)+" Runden":"",true)+
+      tile("Ø erste 9 Darts",s.f9d?fmt(s.f9p/s.f9d*3):"–",s.f9d?"Leg-Start, pro 3 Darts":"")+tile("Ø Scoring",s.sd?fmt(s.sp/s.sd*3):"–",s.sd?"Rest über 170, pro 3 Darts":"ab 501, nur neue Spiele")+tile("Finish-Darts",s.fl?fmt(s.fd/s.fl):"–",s.fl?"pro Leg ab Rest ≤ 170 · "+s.fl+(s.fl===1?" Leg":" Legs"):"ab 501, nur neue Spiele")+tile("Höchste Runde",s.max||"–",s.turns?"aus "+sNum(s.turns)+" Runden":"",true)+
       tile("180er",s.c180,"",s.c180>0)+tile("140–179",s.c140,"")+tile("100–139",s.c100,"")+
       tile("High Finish",s.hiCO||"–","",s.hiCO>0)+
       tile("Double-Quote",pct(p.dHit||0,p.dAtt||0),p.dAtt?(p.dHit||0)+" von "+p.dAtt+" Darts auf Double":"",true)+
@@ -1002,16 +1011,19 @@
   document.getElementById("dAuto").onclick=function(){setAuto(!autoNext);};
 
   /* Scoring-Entwicklung */
-  var statRange="all",statCmp=null;
+  var statRange="all",statMode="all",statCmp=null;
   function pushHist(p,pid,won,gid){
     var dn=game.darts[pid]||0;if(dn<1)return;
     var pts=(game.ptsAcc&&game.ptsAcc[pid]!=null)?game.ptsAcc[pid]:game.start-game.rem[pid];
-    p.hist=p.hist||[];p.hist.push({t:gid,g:gid,pts:pts,dn:dn,w:won?1:0,s:game.start});
+    p.hist=p.hist||[];var he={t:gid,g:gid,pts:pts,dn:dn,w:won?1:0,s:game.start},fh=game.fx||{};
+    if(game.start>301&&fh.sd&&fh.sd[pid]>0){he.sp=(fh.sp&&fh.sp[pid])||0;he.sd=fh.sd[pid];}
+    p.hist.push(he);
     while(p.hist.length>400){var o=p.hist.shift();p.hb=p.hb||{pts:0,dn:0,n:0};p.hb.pts+=o.pts;p.hb.dn+=o.dn;p.hb.n+=1;}
   }
   function histOf(p){return (p.hist||[]).filter(function(h){return h.dn>0;}).sort(function(a,b){return a.t-b.t;});}
-  function seriesOf(p,range){
-    var h=histOf(p),cp=(p.hb&&p.hb.pts)||0,cd=(p.hb&&p.hb.dn)||0,off=(p.hb&&p.hb.n)||0;
+  function seriesOf(p,range,mode){
+    var sc=mode==="sc",h=histOf(p),cp=sc?0:((p.hb&&p.hb.pts)||0),cd=sc?0:((p.hb&&p.hb.dn)||0),off=sc?0:((p.hb&&p.hb.n)||0);
+    if(sc)h=h.filter(function(g){return g.sd>0;}).map(function(g){return {t:g.t,g:g.g,pts:g.sp,dn:g.sd,w:g.w};});
     var all=h.map(function(g,i){
       cp+=g.pts;cd+=g.dn;
       return {i:off+i+1,t:g.t,g:g.g,avg:g.pts/g.dn*3,cum:cd?cp/cd*3:0,pts:g.pts,dn:g.dn,w:g.w};
@@ -1066,24 +1078,24 @@
   function devHtml(p){
     var cmp=statCmp?byId(statCmp):null;if(cmp&&cmp.id===p.id)cmp=null;
     var others=players.filter(function(q){return q.id!==p.id;});
-    var h='<div class="sdev"><div class="sh3">Scoring-Entwicklung</div><div class="ctl">'+segHtml([["all","Gesamt"],["10","Letzte 10"],["5","Letzte 5"]],statRange,"sr");
+    var h='<div class="sdev"><div class="sh3">Scoring-Entwicklung</div><div class="ctl">'+segHtml([["all","Gesamt"],["10","Letzte 10"],["5","Letzte 5"]],statRange,"sr")+segHtml([["all","Alle Darts"],["sc","Nur Scoring"]],statMode,"sm");
     if(others.length){
       h+='<div class="cmpsel"><span>Vergleich mit</span><div class="chips"><button class="chip'+(cmp?'':' on')+'" style="--pc:var(--gold)" data-sc="none"><i class="cd"></i>Keiner</button>'+
         others.map(function(q){return '<button class="chip'+(cmp&&cmp.id===q.id?' on':'')+'" style="--pc:'+colorOf(q)+'" data-sc="'+q.id+'"><i class="cd"></i>'+esc(q.name)+'</button>';}).join("")+'</div></div>';
     }
     h+='</div>';
-    var SA=seriesOf(p,statRange);
-    var foot='<p class="note2">Kumuliert Ø = alle erzielten Punkte geteilt durch alle geworfenen Darts bis zu diesem Spiel, also nicht der Mittelwert der Spiel-Durchschnitte. Es zählen nur abgeschlossene Darts-Spiele, Training zählt nicht. Der Zeitraum filtert die Anzeige, der kumulierte Wert rechnet immer ab dem ersten Spiel.</p>';
-    var none=function(n){return '<p class="hint">Für '+esc(n)+' gibt es noch keine gewerteten Spiele. Hier erscheinen abgeschlossene Darts-Spiele mit mehreren Spielern, aufgezeichnet ab diesem Update. Training zählt nicht.</p>';};
+    var SA=seriesOf(p,statRange,statMode);
+    var foot='<p class="note2">Kumuliert Ø = alle erzielten Punkte geteilt durch alle geworfenen Darts bis zu diesem Spiel, also nicht der Mittelwert der Spiel-Durchschnitte. Es zählen nur abgeschlossene Darts-Spiele, Training zählt nicht. Der Zeitraum filtert die Anzeige, der kumulierte Wert rechnet immer ab dem ersten Spiel.</p>'+(statMode==="sc"?'<p class="note2">Scoring-Ø: nur Aufnahmen, die mit einem Rest über 170 beginnen, also vor dem möglichen Finish. Verpasste Doppel und Busts am Ende zählen nicht mit. Gewertet werden nur Spiele ab 501, aufgezeichnet ab diesem Update; die Spielnummer zählt nur diese Spiele.</p>':"");
+    var none=function(n){if(statMode==="sc")return '<p class="hint">Für '+esc(n)+' gibt es noch keine Scoring-Daten. Sie werden bei neuen Spielen ab 501 aufgezeichnet.</p>';return '<p class="hint">Für '+esc(n)+' gibt es noch keine gewerteten Spiele. Hier erscheinen abgeschlossene Darts-Spiele mit mehreren Spielern, aufgezeichnet ab diesem Update. Training zählt nicht.</p>';};
     if(!cmp){
       if(!SA.all.length)return h+none(p.name)+'</div>';
       var k=kpisOf(SA.win);
       h+='<div class="kpis">'+tile("Ø im Zeitraum",fmt(k.avg),k.n+(k.n===1?" Spiel":" Spiele"),true)+tile("Kumuliert Ø",fmt(k.cum),"seit dem ersten Spiel",true)+tile("Bestes Spiel",fmt(k.best),"")+tile("Schwächstes Spiel",fmt(k.worst),"")+tile("Siege",k.wins+" / "+k.n,"im Zeitraum")+'</div>';
       var c1=lineChart([{color:colorOf(p),pts:SA.win.map(function(g){return {x:g.i,y:g.avg,tip:tipAvg(p.name,g)};})}],"Spiel Nr.");
       var c2=lineChart([{color:"var(--gold)",pts:SA.win.map(function(g){return {x:g.i,y:g.cum,tip:tipCum(p.name,g)};})}],"Spiel Nr.");
-      return h+'<div class="chgrid">'+chartBox("Ø pro Spiel",c1,"")+chartBox("Kumulierter Ø",c2,"")+'</div>'+foot+'</div>';
+      return h+'<div class="chgrid">'+chartBox(statMode==="sc"?"Scoring-Ø pro Spiel":"Ø pro Spiel",c1,"")+chartBox(statMode==="sc"?"Kumulierter Scoring-Ø":"Kumulierter Ø",c2,"")+'</div>'+foot+'</div>';
     }
-    var SB=seriesOf(cmp,statRange);
+    var SB=seriesOf(cmp,statRange,statMode);
     if(!SA.all.length)return h+none(p.name)+'</div>';
     if(!SB.all.length)return h+none(cmp.name)+'</div>';
     var ca=colorOf(p),cb=colorOf(cmp);if(ca===cb)cb="var(--ember)";
@@ -1106,10 +1118,11 @@
     });
     tb+='</tbody></table></div>';
     var duel='<div class="kpis">'+tile("Direktduell",shared.length?wA+" : "+wB:"–",shared.length?"in "+shared.length+" gemeinsamen Spielen (gesamt)":"noch keine gemeinsamen Spiele",shared.length>0)+'</div>';
-    return h+duel+tb+'<div class="chgrid">'+chartBox("Ø pro Spiel",d1,legend)+chartBox("Kumulierter Ø",d2,legend)+'</div>'+foot+'</div>';
+    return h+duel+tb+'<div class="chgrid">'+chartBox(statMode==="sc"?"Scoring-Ø pro Spiel":"Ø pro Spiel",d1,legend)+chartBox(statMode==="sc"?"Kumulierter Scoring-Ø":"Kumulierter Ø",d2,legend)+'</div>'+foot+'</div>';
   }
   document.getElementById("sx").addEventListener("click",function(e){
     var r=e.target.closest("[data-sr]");if(r){statRange=r.dataset.sr;renderStats();return;}
+    var sm=e.target.closest("[data-sm]");if(sm){statMode=sm.dataset.sm;renderStats();return;}
     var tb=e.target.closest("[data-stab]");if(tb){statTab=tb.dataset.stab;renderStats();return;}
     var c=e.target.closest("[data-sc]");if(c){statCmp=c.dataset.sc==="none"?null:c.dataset.sc;renderStats();return;}
     var pt=e.target.closest("circle[data-tip]");

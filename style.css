@@ -338,3 +338,4 @@ button.altr{width:100%;padding:5px 8px;text-align:left;margin-bottom:6px}
 .vmic.err .vm{color:var(--ember);opacity:1}
 @keyframes vpulse{50%{opacity:.7}}
 @media (prefers-reduced-motion:reduce){.vmic.on{animation:none}}
+.ctl .seg button{white-space:nowrap;padding:0 14px}
