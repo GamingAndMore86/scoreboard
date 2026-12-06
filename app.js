@@ -616,7 +616,7 @@
     t=t.replace(/\b(3|drei)\s*(mal|x)\b/g," triple ").replace(/\b(2|zwei)\s*(mal|x)\b/g," double ").replace(/\bdreimal\b/g," triple ").replace(/\bzweimal\b/g," double ");
     t=t.replace(/\b([tds])\s?(\d{1,2})\b/g,function(m,a,b){return " "+({t:"triple",d:"double",s:"single"})[a]+" "+b+" ";});
     t=t.replace(/\bbull\s?s?\s?eye\b/g," bullseye ");
-    var tk=t.split(/\s+/).filter(Boolean),out=[],mult=null;
+    var tk=t.split(/\s+/).filter(Boolean),out=[],mult=null,amb=[];
     for(var i=0;i<tk.length;i++){
       var w=tk[i];
       if(VSKIP[w])continue;
@@ -629,12 +629,21 @@
         if(mult==="T")return null;
         out.push(mult==="S"?"B25":"B50");mult=null;continue;
       }
-      var nums=/^\d+$/.test(w)?vSplit(w):(VNUM[w]!==undefined?[VNUM[w]]:null);
+      var isDig=/^\d+$/.test(w),nums=isDig?vSplit(w):(VNUM[w]!==undefined?[VNUM[w]]:null);
       if(!nums)return null;
-      for(var k=0;k<nums.length;k++){var c=vCode(k===0?mult:null,nums[k]);if(!c)return null;out.push(c);}
+      for(var k=0;k<nums.length;k++){var c=vCode(k===0?mult:null,nums[k]);if(!c)return null;out.push(c);if(isDig&&!(k===0&&mult)&&nums[k]>=11&&nums[k]<=19)amb.push(out.length-1);}
       mult=null;
     }
     if(mult||!out.length)return null;
+    out.amb=amb;
+    return out;
+  }
+  /* "5 17" kann auch "5 1 7" sein: fehlen Darts, werden mehrdeutige Zahlen 11-19 in zwei Ziffern geteilt, aber nur wenn es eindeutig aufgeht */
+  function vFit(codes,need){
+    var amb=codes.amb||[],extra=need-codes.length;
+    if(extra<=0||!amb.length||extra!==amb.length)return codes;
+    var out=[];
+    codes.forEach(function(c,i){if(amb.indexOf(i)>=0){out.push("S"+c.charAt(1));out.push("S"+c.slice(2));}else out.push(c);});
     return out;
   }
   function vLabel(c){return c==="M"?"Daneben":c==="B25"?"25":c==="B50"?"Bull":c.charAt(0)==="S"?c.slice(1):c;}
@@ -654,12 +663,15 @@
     return '<button type="button" class="btn vmic'+(on?' on':'')+(vErr&&!on?' err':'')+'" data-voice="1">🎤 '+(on?'Höre zu …':'Score ansagen')+'<span class="vm">'+esc(msg)+'</span></button>';
   }
   function applyVoice(alts){
-    var codes=null,heard=alts[0]||"";
-    for(var i=0;i<alts.length&&!codes;i++)codes=parseVoice(alts[i]);
-    if(!game||game.pending)return vSet("idle","");
-    if(!codes)return vSet("idle","Nicht verstanden: „"+heard+"“",true);
-    var fn=3-game.throws.length;
-    if(codes.length>fn)return vSet("idle",codes.length+" Darts verstanden, aber nur "+fn+" frei: „"+heard+"“",true);
+    var heard=alts[0]||"";
+    if(!game||game.pending){vSet("idle","");return;}
+    var fn=3-game.throws.length,all=[],codes=null,i;
+    for(i=0;i<alts.length;i++){var c=parseVoice(alts[i]);if(c)all.push(c);}
+    for(i=0;i<all.length&&!codes;i++)if(all[i].length===fn)codes=all[i];
+    if(!codes&&all.length)codes=all[0];
+    if(!codes){vSet("idle","Nicht verstanden: „"+heard+"“",true);return;}
+    codes=vFit(codes,fn);
+    if(codes.length>fn){vSet("idle",codes.length+" Darts verstanden, aber nur "+fn+" frei: „"+heard+"“",true);return;}
     codes.forEach(function(c){throwDart(c,vPoint(c));});
     vSet("ok","✓ "+codes.map(vLabel).join(" · "));
   }
