@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Scoreboard</title>
+<meta name="theme-color" content="#0d1117">
+<script>try{var t=localStorage.getItem("sb-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Scoreboard">
@@ -28,18 +30,29 @@
   <header>
     <h1>Scoreboard</h1>
     <div class="tools">
-      <button class="icon" id="wakeBtn">Display: aus</button><button class="icon" id="statBtn">Statistik</button><button class="icon" id="resetBtn">Zurücksetzen</button><button class="icon" id="undo" disabled>Rückgängig</button>
-      <button class="icon" id="mute" aria-pressed="false">Sound an</button>
+      <button class="icon" id="statBtn">Statistik</button>
+      <button class="icon" id="undo" disabled>Rückgängig</button>
+      <button class="icon sq" id="themeBtn" aria-label="Design umschalten" title="Hell / Dunkel"></button>
+      <details class="more" id="more">
+        <summary class="icon sq" aria-label="Mehr" title="Mehr">⋯</summary>
+        <div class="menu">
+          <button class="icon" id="wakeBtn">Display: aus</button>
+          <button class="icon" id="mute" aria-pressed="false">Sound an</button>
+          <button class="icon danger" id="resetBtn">Zurücksetzen</button>
+        </div>
+      </details>
     </div>
   </header>
-  <div class="add">
-    <input id="name" type="text" maxlength="24" placeholder="Name des Spielers" autocomplete="off">
-    <button class="btn" id="addBtn">Anlegen</button>
-  </div>
-  <div class="swatches" id="addSw" aria-label="Farbe wählen" hidden></div>
   <section id="game"></section>
-  <main id="list"></main>
+  <section id="pstrip" class="pstrip"></section>
 </div>
+<dialog id="addDlg"><h2>Neuer Spieler</h2>
+  <input id="name" type="text" maxlength="24" placeholder="Name des Spielers" autocomplete="off" aria-label="Name des Spielers">
+  <p class="hint err" id="addErr" hidden></p>
+  <div class="swatches" id="addSw" aria-label="Farbe wählen"></div>
+  <details class="wdopt" id="addWdBox"><summary>Wunschdoppel <small>optional</small></summary><p class="hint">Bis zu zwei Doppelfelder wählen. Das zuerst gewählte ist Nr. 1. Die Finish-Vorschläge steuern dann diese Felder an.</p><div class="wdgrid" id="addWdGrid"></div></details>
+  <div class="dact"><button class="btn win" id="addBtn">Anlegen</button><button class="btn ghost" id="addNo">Abbrechen</button></div>
+</dialog>
 <dialog id="colDlg"><h2>Farbe wählen</h2><div class="swatches" id="colSw"></div><div class="dact"><button class="btn ghost" id="colClose">Schließen</button></div></dialog>
 <dialog id="delDlg"><h2>Spieler löschen</h2><p class="hint" id="delTxt"></p><input id="delIn" type="text" autocomplete="off" aria-label="Namen zur Bestätigung eintippen"><div class="dact"><button class="btn danger" id="delGo" disabled>Endgültig löschen</button><button class="btn ghost" id="delNo">Abbrechen</button></div>
 </dialog>
