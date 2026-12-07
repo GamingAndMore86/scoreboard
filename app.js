@@ -8,8 +8,14 @@
   function fmt(n){return (Math.round(n*10)/10).toLocaleString("de-DE");}
   function take(){snapshot=JSON.stringify(players);document.getElementById("undo").disabled=false;}
 
+  function sortedPlayers(){return players.slice().sort(function(a,b){return rate(b)-rate(a)||b.wins-a.wins||b.games-a.games;});}
+  function stepStat(dir){
+    var s=sortedPlayers();if(s.length<2||!statSel)return;
+    var i=s.findIndex(function(q){return q.id===statSel;});if(i<0)return;
+    statSel=s[(i+dir+s.length)%s.length].id;renderStats();document.getElementById("stats").scrollTop=0;
+  }
   function rowsHtml(popId,hitId){
-    var sorted=players.slice().sort(function(a,b){return rate(b)-rate(a)||b.wins-a.wins||b.games-a.games;});
+    var sorted=sortedPlayers();
     return sorted.map(function(p,i){
       var lead=p.games>0&&rate(p)===rate(sorted[0])&&p.wins===sorted[0].wins&&p.games===sorted[0].games;var cls="row"+(lead?" first":"")+(p.id===popId?" pop":"")+(p.id===hitId?" hit":"");
       return '<div class="'+cls+'" style="--pc:'+colorOf(p)+'" data-id="'+p.id+'" data-sx="'+p.id+'" role="button" tabindex="0">'+
@@ -262,28 +268,22 @@
     var tr=training,darts=gmode!=="manual",x01=darts&&gmode!=="cricket",n=selected.length,min=tr?1:2;
     if(starterSel!=="random"&&selected.indexOf(starterSel)<0)starterSel=selected[0];
     var label=tr?'Training':gmode==="cricket"?'Cricket':gmode==="manual"?'Sieger antippen':gmode;
-    var h='<div class="panel setup"><h2>'+label+'<small>Einstellungen</small></h2>';
-    h+='<div class="sec"><div class="lbl">Spieler<small>'+(tr?'einen wählen':n+' gewählt · mindestens 2')+'</small></div><div class="chips">'+
-      players.map(function(p){return '<button class="chip'+(selected.indexOf(p.id)>-1?' on':'')+'" style="--pc:'+colorOf(p)+'" data-chip="'+p.id+'"><i class="cd"></i>'+esc(p.name)+'</button>';}).join("")+'</div></div>';
-    var modes=(tr?[]:[["manual","Manuell"]]).concat([["301","301"],["501","501"],["701","701"]]).concat(tr?[]:[["cricket","Cricket"]]);
+    function ini(p){return esc((Array.from(p.name.trim())[0]||"?").toUpperCase());}
+    function sec(lbl,small,body){return '<section class="ssec"><div class="slbl">'+lbl+(small?'<small>'+small+'</small>':'')+'</div>'+body+'</section>';}
+    var h='<div class="setup2"><div class="sethero'+(!tr&&gmode==="501"?' x01':'')+'"><button type="button" class="sback" data-cancel="1" aria-label="Zurück" title="Zurück">‹</button><div class="sht"><span class="gk">Einstellungen</span><span class="gt">'+label+'</span></div></div>';
     var modeNote=(darts?(gmode==="cricket"?'15 bis 20 und Bull je dreimal treffen. Punkte gibt es, solange ein Gegner die Zahl noch offen hat. Wer alles zu hat und nicht hinten liegt, gewinnt.':''):'Du tippst am Ende den Sieger an, es gibt keine Wurferfassung.');
-    if(tr)h+='<div class="sec"><div class="lbl">Spielart</div>'+segHtml(modes,gmode,"gm")+'</div>';
-    else if(modeNote)h+='<div class="sec"><p class="note" style="margin:0">'+modeNote+'</p></div>';
-    if(darts){
-      h+='<div class="sec"><div class="lbl">Regeln</div><div class="rows">'+
-        (x01?switchRow(dout,"dout","Double-Out","Der letzte Dart muss ein Double sein"):'')+
-        switchRow(autoNext,"auto","Auto-Weiter","Nach 3 Darts nach 4 Sekunden zum nächsten Spieler")+'</div></div>';
-      if(!tr){
-        if(x01)h+='<div class="sec"><div class="lbl">Legs<small>Best of</small></div>'+segHtml([[1,1],[3,3],[5,5],[7,7]],glegs,"gl")+
-          '<p class="note">'+(glegs>1?'Wer zuerst '+Math.ceil(glegs/2)+' Legs gewinnt, gewinnt das Spiel':'Ein Leg entscheidet das Spiel')+'</p></div>';
-        if(n>=2){
-          h+='<div class="sec"><div class="lbl">Wer beginnt?</div><div class="chips">'+
-            selected.map(function(id){var p=byId(id);return p?'<button class="chip'+(starterSel===id?' on':'')+'" style="--pc:'+colorOf(p)+'" data-st="'+id+'"><i class="cd"></i>'+esc(p.name)+'</button>':'';}).join("")+
-            '<button class="chip'+(starterSel==="random"?' on':'')+'" style="--pc:var(--gold)" data-st="random"><i class="cd"></i>Auslosen</button></div></div>';
-        }
-      }
-    }
-    h+='<div class="gact"><button class="btn win" data-go="1"'+(n<min?' disabled':'')+'>'+(tr?'Training starten':'Spiel starten')+'</button><button class="btn ghost" data-cancel="1">Zurück</button></div></div>';
+    if(modeNote&&!tr)h+='<p class="snote">'+modeNote+'</p>';
+    h+=sec('Spieler',tr?'einen wählen':n+' gewählt · mindestens 2','<div class="pgrid">'+players.map(function(p){
+      var on=selected.indexOf(p.id)>-1;
+      return '<button type="button" class="ptile'+(on?' on':'')+'" style="--pc:'+colorOf(p)+'" data-chip="'+p.id+'" aria-pressed="'+on+'"><span class="av">'+ini(p)+'</span><span class="pn">'+esc(p.name)+'</span><i class="ck">✓</i></button>';
+    }).join("")+'</div>');
+    if(tr)h+=sec('Spielart','','<div class="tgrid t3">'+[301,501,701].map(function(m){return '<button type="button" class="ltile'+(String(gmode)===String(m)?' on':'')+'" data-gm="'+m+'"><b>'+m+'</b></button>';}).join("")+'</div>');
+    if(darts&&!tr&&x01)h+=sec('Legs','Best of','<div class="tgrid t4">'+[1,3,5,7].map(function(m){return '<button type="button" class="ltile'+(glegs===m?' on':'')+'" data-gl="'+m+'"><b>'+m+'</b></button>';}).join("")+'</div><p class="snote">'+(glegs>1?'Wer zuerst '+Math.ceil(glegs/2)+' Legs gewinnt, gewinnt das Spiel':'Ein Leg entscheidet das Spiel')+'</p>');
+    if(darts)h+=sec('Regeln','','<div class="rgrid">'+(x01?switchRow(dout,"dout","Double-Out","Der letzte Dart muss ein Double sein"):'')+switchRow(autoNext,"auto","Auto-Weiter","Nach 3 Darts nach 4 Sekunden zum nächsten Spieler")+'</div>');
+    if(darts&&!tr&&n>=2)h+=sec('Wer beginnt?','','<div class="pgrid">'+selected.map(function(id){var p=byId(id);if(!p)return '';var on=starterSel===id;
+      return '<button type="button" class="ptile'+(on?' on':'')+'" style="--pc:'+colorOf(p)+'" data-st="'+id+'" aria-pressed="'+on+'"><span class="av">'+ini(p)+'</span><span class="pn">'+esc(p.name)+'</span><i class="ck">✓</i></button>';}).join("")+
+      '<button type="button" class="ptile'+(starterSel==="random"?' on':'')+'" style="--pc:var(--gold)" data-st="random" aria-pressed="'+(starterSel==="random")+'"><span class="av">?</span><span class="pn">Auslosen</span><i class="ck">✓</i></button></div>');
+    h+='<div class="sgo"><button class="btn win big" data-go="1"'+(n<min?' disabled':'')+'>'+(n<min?(tr?'Spieler wählen':'Mindestens 2 Spieler wählen'):(tr?'Training starten':'Spiel starten'))+'</button></div></div>';
     return h;
   }
   function starterHtml(){
@@ -440,7 +440,7 @@
     return Object.keys(best).filter(function(k){return k!==skip;}).map(function(k){return best[k];}).sort(function(a,b){return a.cost-b.cost;}).slice(0,4).map(function(x){return x.r;});
   }
   function snap(){return JSON.stringify({rem:game.rem,turn:game.turn,throws:game.throws,darts:game.darts,dAtt:game.dAtt,dHit:game.dHit,gs:game.gs,lw:game.lw,legNo:game.legNo,ld:game.ld,ptsAcc:game.ptsAcc,fx:game.fx,ach:game.ach,sess:session,ts:game.ts,pending:game.pending,marks:game.marks});}
-  function throwDart(code,pt){if(game&&game.mode==="cricket"){cricketThrow(code);return;}throwDartCore(code,pt);flushAch();}
+  function throwDart(code,pt){if(game&&game.mode==="cricket"){cricketThrow(code,pt);return;}throwDartCore(code,pt);flushAch();}
   function throwDartCore(code,pt){
     if(!game||game.mode!=="x01"||game.pending)return;
     var id=game.ids[game.turn],p=byId(id),d=parseDart(code);if(!p)return;
@@ -745,17 +745,18 @@
     var k=code.charAt(0),v=parseInt(code.slice(1),10),mu=k==="S"?1:k==="D"?2:3,hit=v>=15;
     return {n:hit?v:0,m:hit?mu:0,l:(k==="S"?"":k)+v};
   }
-  function csnap(){return JSON.stringify({cm:game.cm,cp:game.cp,turn:game.turn,round:game.round,tm:game.tm,throws:game.throws,pending:game.pending});}
+  function csnap(){return JSON.stringify({marks:game.marks||[],cm:game.cm,cp:game.cp,turn:game.turn,round:game.round,tm:game.tm,throws:game.throws,pending:game.pending});}
   function crOpenFor(id,n){return game.ids.some(function(o){return o!==id&&game.cm[o][n]<3;});}
   function crWin(id){
     return CR.every(function(n){return game.cm[id][n]>=3;})&&game.ids.every(function(o){return o===id||game.cp[o]<=game.cp[id];});
   }
-  function cricketThrow(code){
+  function cricketThrow(code,pt){
     if(!game||game.mode!=="cricket"||game.pending)return;
     var id=game.ids[game.turn],p=byId(id);if(!p)return;
     game.hist.push(csnap());
     var d=crDart(code),mk=game.cm[id];
     game.throws.push({l:d.l,m:d.m,n:d.n});
+    if(pt){game.marks=game.marks||[];game.marks.push([Math.round(pt[0]),Math.round(pt[1])]);}
     if(d.n){
       game.tm=(game.tm||0)+d.m;
       for(var i=0;i<d.m;i++){
@@ -780,13 +781,13 @@
     game.hist.push(csnap());
     game.turn=(game.turn+1)%game.ids.length;
     if(game.turn===(game.first||0))game.round=(game.round||1)+1;
-    game.throws=[];game.pending=null;game.tm=0;
+    game.throws=[];game.pending=null;game.tm=0;game.marks=[];
     save();renderDart();
   }
   function cricketUndo(){
     if(!game||game.mode!=="cricket"||!game.hist.length)return;
     var s=JSON.parse(game.hist.pop());
-    game.cm=s.cm;game.cp=s.cp;game.turn=s.turn;game.round=s.round;game.tm=s.tm;game.throws=s.throws;game.pending=s.pending;
+    game.cm=s.cm;game.cp=s.cp;game.turn=s.turn;game.round=s.round;game.tm=s.tm;game.throws=s.throws;game.pending=s.pending;game.marks=s.marks||[];
     save();renderDart();
   }
   function renderCricket(){
@@ -794,9 +795,10 @@
     var bd=document.getElementById("board");
     bd.classList.add("cr");bd.classList.remove("hasroute");
     bd.querySelectorAll("[data-s]").forEach(function(e){e.classList.toggle("cdim",parseInt(e.dataset.s.slice(1),10)<15);});
+    bd.querySelectorAll(".bn").forEach(function(t){t.classList.toggle("cdimt",parseInt(t.textContent,10)<15);});
     bd.querySelectorAll(".tgt").forEach(function(e){e.classList.remove("tgt");});
     var rt=document.getElementById("route");if(rt)rt.innerHTML="";
-    document.getElementById("marks").innerHTML="";
+    document.getElementById("marks").innerHTML=(game.marks||[]).map(function(m){return '<circle cx="'+m[0]+'" cy="'+m[1]+'" r="8" fill="#f4b73f" stroke="#000" stroke-width="2.5" pointer-events="none"/>';}).join("");
     document.getElementById("dTitle").textContent="Cricket · Runde "+(game.round||1);
     var ths=game.ids.map(function(id,i){var p=byId(id);if(!p)return "";return '<th class="'+(i===game.turn?'cur':'')+'" style="--pc:'+colorOf(p)+'"><div class="cnm"><i class="dot2"></i>'+esc(p.name)+'</div><div class="cpt">'+game.cp[id]+'</div></th>';}).join("");
     var rows=CR.map(function(n){
@@ -946,7 +948,8 @@
       return;
     }
     var s=p.st||{g:0,darts:0,pts:0,turns:0,max:0,c180:0,c140:0,c100:0,busts:0,hiCO:0,seg:{},best:{}},t=segTotals(s.seg);
-    var head='<div class="shead"><h2><i class="dot2" style="--pc:'+colorOf(p)+'"></i>'+esc(p.name)+'</h2><div class="tools"><button class="icon" data-sx="back">Spieler</button><button class="icon" data-sx="close">Schließen</button></div></div>';
+    var multi=players.length>1,
+      head='<div class="shead"><div class="pnav">'+(multi?'<button class="icon sq" data-sx="prev" aria-label="Vorheriger Spieler" title="Vorheriger Spieler (←)">‹</button>':'')+'<h2><i class="dot2" style="--pc:'+colorOf(p)+'"></i>'+esc(p.name)+'</h2>'+(multi?'<button class="icon sq" data-sx="next" aria-label="Nächster Spieler" title="Nächster Spieler (→)">›</button>':'')+'</div><div class="tools"><button class="icon" data-sx="back">Spieler</button><button class="icon" data-sx="close">Schließen</button></div></div>';
     var general=tile("Siege / Spiele",(p.wins||0)+" / "+p.games,"Winrate "+fmt(rate(p))+" %",true);
     if(!s.darts){
       sx.innerHTML=head+'<div class="tiles">'+general+'</div><p class="hint" style="margin-top:18px">Noch keine Dart-Daten. Die Statistik füllt sich, sobald ein Darts-Spiel oder Training zu Ende gespielt wurde. Abgebrochene Spiele zählen nicht.</p>';
@@ -979,6 +982,10 @@
     sx.innerHTML=head+'<div class="stabs">'+segHtml([["ov","Übersicht"],["dev","Verlauf"],["ach","Erfolge"]],statTab,"stab")+'</div>'+(statTab==="dev"?devHtml(p):statTab==="ach"?achHtml(p):ovHtml);
   }
   document.getElementById("statBtn").onclick=function(){statsOpen=true;statSel=null;document.body.style.overflow="hidden";renderStats();document.getElementById("stats").scrollTop=0;};
+  document.addEventListener("keydown",function(e){
+    if(!statsOpen||!statSel||e.target.closest&&e.target.closest("input,textarea,dialog"))return;
+    if(e.key==="ArrowLeft"){e.preventDefault();stepStat(-1);}else if(e.key==="ArrowRight"){e.preventDefault();stepStat(1);}
+  });
   document.getElementById("sx").addEventListener("keydown",function(e){
     if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("row")){e.preventDefault();e.target.click();}
   });
@@ -997,6 +1004,8 @@
     var b=e.target.closest("[data-sx]");if(!b)return;var v=b.dataset.sx;
     if(v==="close"){statsOpen=false;document.body.style.overflow="";renderStats();}
     else if(v==="back"){statSel=null;renderStats();}
+    else if(v==="prev"){stepStat(-1);}
+    else if(v==="next"){stepStat(1);}
     else{statSel=v;statCmp=null;renderStats();document.getElementById("stats").scrollTop=0;}
   });
 
@@ -1185,7 +1194,9 @@
   function niceStep(r){var p=Math.pow(10,Math.floor(Math.log(r)/Math.LN10)),f=r/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p;}
   function dShort(t){return new Date(t).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});}
   function lineChart(sers,xl){
-    var W=640,H=280,L=44,R=22,T=20,B=42,pw=W-L-R,ph=H-T-B,ys=[],xs=[];
+    var cw=(document.getElementById("sx")||{}).clientWidth||360,
+        W=Math.max(300,Math.min(980,cw-30)),H=Math.max(320,Math.min(560,Math.round(W<620?W*1.05:W*.52))),
+        L=44,R=W<500?16:22,T=24,B=48,pw=W-L-R,ph=H-T-B,ys=[],xs=[];
     sers.forEach(function(s){s.pts.forEach(function(p){ys.push(p.y);xs.push(p.x);});});
     if(!ys.length)return "";
     var lo=Math.min.apply(null,ys),hi=Math.max.apply(null,ys);
@@ -1205,11 +1216,11 @@
     uniq.sort(function(a,b){return a-b;});
     var every=Math.ceil(uniq.length/8);
     uniq.forEach(function(x,i){if(i%every===0||i===uniq.length-1)s+='<text class="ax" x="'+X(x).toFixed(1)+'" y="'+(H-B+18)+'" text-anchor="middle">'+x+'</text>';});
-    s+='<text class="ax" x="'+(L+pw/2)+'" y="'+(H-4)+'" text-anchor="middle">'+esc(xl)+'</text>';
+    s+='<text class="ax" x="'+(L+pw/2)+'" y="'+(H-6)+'" text-anchor="middle">'+esc(xl)+'</text>';
     sers.forEach(function(se){
       var pts=se.pts;
       if(pts.length>1)s+='<path class="ln" style="stroke:'+se.color+'" d="'+pts.map(function(p,i){return (i?'L':'M')+X(p.x).toFixed(1)+','+Y(p.y).toFixed(1);}).join("")+'"/>';
-      var r=pts.length>40?2.5:4.5;
+      var r=pts.length>60?3:pts.length>25?4:5.5;
       pts.forEach(function(p){s+='<circle cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="'+r+'" style="fill:'+se.color+'" data-r="'+r+'" data-v="'+esc(fmt(p.y))+'" data-tip="'+esc(p.tip)+'"/>';});
       var lp=pts[pts.length-1];
       s+='<text class="lv" x="'+Math.min(X(lp.x)+4,W-R+8).toFixed(1)+'" y="'+(Y(lp.y)-11).toFixed(1)+'" text-anchor="end" style="fill:'+se.color+'">'+fmt(lp.y)+'</text>';
@@ -1217,7 +1228,7 @@
     return s+'</svg>';
   }
   function chartBox(title,svg,legend){
-    return '<div class="chartbox"><div class="chtitle">'+title+'</div>'+svg+'<div class="chtip">Tippe auf einen Punkt für Details</div>'+(legend||'')+'</div>';
+    return '<div class="chartbox"><div class="chtitle">'+title+'</div>'+svg+'<div class="chtip">Tippe oder wische über das Diagramm für Details</div>'+(legend||'')+'</div>';
   }
   function tipAvg(name,g){return name+" · Spiel "+g.i+" · "+dShort(g.t)+" · Ø "+fmt(g.avg)+" · "+sNum(g.pts)+" Punkte in "+g.dn+" Darts · "+(g.w?"Sieg":"Niederlage");}
   function tipCum(name,g){return name+" · nach Spiel "+g.i+" · kumuliert Ø "+fmt(g.cum);}
@@ -1271,20 +1282,40 @@
     var sm=e.target.closest("[data-sm]");if(sm){statMode=sm.dataset.sm;renderStats();return;}
     var tb=e.target.closest("[data-stab]");if(tb){statTab=tb.dataset.stab;renderStats();return;}
     var c=e.target.closest("[data-sc]");if(c){statCmp=c.dataset.sc==="none"?null:c.dataset.sc;renderStats();return;}
-    var pt=e.target.closest("circle[data-tip]");
-    if(pt){
-      var box=pt.closest(".chartbox"),tp=box&&box.querySelector(".chtip"),svg=pt.ownerSVGElement,was=pt.classList.contains("sel");
-      svg.querySelectorAll("circle.sel").forEach(function(c){c.classList.remove("sel");c.setAttribute("r",c.getAttribute("data-r"));});
-      var old=svg.querySelector(".pv");if(old)old.remove();
-      if(was){if(tp)tp.textContent="Tippe auf einen Punkt für Details";return;}
-      if(tp)tp.textContent=pt.getAttribute("data-tip");
-      var cx=+pt.getAttribute("cx"),cy=+pt.getAttribute("cy"),v=pt.getAttribute("data-v"),w=v.length*9+18,bx=Math.max(4,Math.min(cx-w/2,636-w)),by=cy-36<2?cy+12:cy-36;
-      pt.classList.add("sel");pt.setAttribute("r",+pt.getAttribute("data-r")+3);
-      var g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","pv");g.setAttribute("pointer-events","none");
-      g.innerHTML='<rect class="pvb" x="'+bx.toFixed(1)+'" y="'+by.toFixed(1)+'" width="'+w+'" height="26" rx="8" style="stroke:'+pt.style.fill+'"/><text class="pvt" x="'+(bx+w/2).toFixed(1)+'" y="'+(by+13).toFixed(1)+'">'+v+'</text>';
-      svg.appendChild(g);
-    }
   });
+  var scrubSvg=null,CHTIP="Tippe oder wische über das Diagramm für Details";
+  function pickPoint(svg,cx,cy){
+    var r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal,sc=r.width/vb.width,best=null,bd=1e9;
+    svg.querySelectorAll("circle[data-tip]").forEach(function(c){
+      var px=r.left+(+c.getAttribute("cx"))*sc,py=r.top+(+c.getAttribute("cy"))*sc,d=Math.hypot(px-cx,(py-cy)*.55);
+      if(d<bd){bd=d;best=c;}
+    });
+    if(!best||bd>64||best.classList.contains("sel"))return;
+    var box=svg.closest(".chartbox"),tp=box&&box.querySelector(".chtip");
+    svg.querySelectorAll("circle.sel").forEach(function(c){c.classList.remove("sel");c.setAttribute("r",c.getAttribute("data-r"));});
+    var old=svg.querySelector(".pv");if(old)old.remove();
+    if(tp)tp.textContent=best.getAttribute("data-tip");
+    var cx0=+best.getAttribute("cx"),cy0=+best.getAttribute("cy"),v=best.getAttribute("data-v"),w=v.length*11+24,
+        bx=Math.max(4,Math.min(cx0-w/2,vb.width-w-4)),by=cy0-46<2?cy0+16:cy0-46;
+    best.classList.add("sel");best.setAttribute("r",+best.getAttribute("data-r")+3);
+    var g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","pv");g.setAttribute("pointer-events","none");
+    g.innerHTML='<line class="pvl" x1="'+cx0+'" x2="'+cx0+'" y1="'+(vb.height-48)+'" y2="'+cy0+'"/><rect class="pvb" x="'+bx.toFixed(1)+'" y="'+by.toFixed(1)+'" width="'+w+'" height="32" rx="9" style="stroke:'+best.style.fill+'"/><text class="pvt" x="'+(bx+w/2).toFixed(1)+'" y="'+(by+16.5).toFixed(1)+'">'+v+'</text>';
+    svg.appendChild(g);
+  }
+  (function(){
+    var sx=document.getElementById("sx");
+    sx.addEventListener("pointerdown",function(e){var svg=e.target.closest&&e.target.closest("svg.ch");if(!svg)return;scrubSvg=svg;pickPoint(svg,e.clientX,e.clientY);});
+    sx.addEventListener("pointermove",function(e){
+      var svg=scrubSvg||(e.pointerType==="mouse"&&e.target.closest&&e.target.closest("svg.ch"));
+      if(svg)pickPoint(svg,e.clientX,e.clientY);
+    });
+    window.addEventListener("pointerup",function(){scrubSvg=null;});
+    window.addEventListener("pointercancel",function(){scrubSvg=null;});
+    var rt=null,lw=window.innerWidth;
+    window.addEventListener("resize",function(){
+      clearTimeout(rt);rt=setTimeout(function(){if(statsOpen&&statSel&&statTab==="dev"&&window.innerWidth!==lw){lw=window.innerWidth;renderStats();}else lw=window.innerWidth;},200);
+    });
+  })();
 
   /* Erfolge */
   var statTab="ov";

@@ -202,7 +202,6 @@ dialog input[type=text]{width:100%;height:46px;padding:0 14px;background:var(--b
 .cmpsel>span{color:var(--muted);font-size:14px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:16px}
 .chgrid{display:grid;grid-template-columns:1fr;gap:16px}
-@media (min-width:860px){.chgrid{grid-template-columns:1fr 1fr}}
 .chartbox{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px}
 .chtitle{font:800 18px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px}
 .ch{width:100%;height:auto;display:block}
@@ -391,7 +390,8 @@ header .tools{align-items:center;flex-wrap:nowrap}
 @media (prefers-reduced-motion:reduce){.dbtns .vmic.on{animation:none}}
 
 /* ===== Cricket ===== */
-#board.cr .cdim{opacity:.3}
+#board.cr .cdim{fill:#0b0e13!important;stroke:#171c25;opacity:1}
+#board.cr .cdimt{fill:#2b313d}
 .ct{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .ct th,.ct td{padding:2px 6px;text-align:center;border-bottom:1px solid var(--line)}
 .ct tbody tr:last-child td{border-bottom:0}
@@ -469,3 +469,69 @@ dialog{border-radius:18px;max-height:calc(100dvh - 32px);overflow:auto}
 .plist .row:active{transform:scale(.995)}
 .plist .row:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media (max-width:480px){.gtile{min-height:150px;padding:16px}.gmore{grid-template-columns:1fr}}
+
+/* Verlauf: große Diagramme untereinander, Punkte per Antippen/Wischen */
+.chgrid{grid-template-columns:1fr;gap:18px}
+.chartbox{padding:16px 12px 14px;border-radius:16px}
+.ch{touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.ch .ax{font-size:13px}
+.ch .lv{font-size:19px}
+.ch circle{cursor:crosshair}
+.ch .pvl{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4;opacity:.7}
+.ch .pvt{font-size:21px}
+.chtip{min-height:44px;margin-top:8px;font-size:14px;line-height:1.35}
+
+/* Spieler durchblättern */
+.pnav{display:flex;align-items:center;gap:10px;min-width:0}
+.pnav h2{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnav .icon.sq{flex:none;width:42px;height:42px;font-size:26px;padding:0 0 3px}
+
+/* ===== Spieleinstellungen im Kachel-Design ===== */
+.setup2{display:grid;gap:22px;margin-bottom:28px}
+.sethero{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:22px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.sethero::after{content:"";position:absolute;right:-54px;top:-60px;width:200px;height:200px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 15px,currentColor 15px 17px);opacity:.07;pointer-events:none}
+.sethero .sht{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sethero .gk{font:700 12px Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.sethero .gt{font:800 clamp(40px,10vw,60px)/.92 "Barlow Condensed",Impact,sans-serif;text-transform:uppercase}
+.sethero.x01{background:linear-gradient(150deg,var(--gold-2),var(--gold));color:var(--gold-ink);border-color:transparent;box-shadow:0 14px 34px -14px var(--glow)}
+.sethero.x01 .gk{color:color-mix(in srgb,var(--gold-ink) 72%,transparent)}
+.sback{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:color-mix(in srgb,currentColor 8%,transparent);color:inherit;font:700 28px/1 Barlow,sans-serif;padding:0 0 4px;cursor:pointer}
+.sback:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.slbl{font:700 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 2px 10px}
+.slbl small{font:500 12px Barlow,sans-serif;letter-spacing:0;text-transform:none;margin-left:8px}
+.snote{margin:10px 2px 0;color:var(--muted);font-size:13.5px;line-height:1.4}
+.setup2>.snote{margin:-8px 2px 0}
+
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.ptile{position:relative;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border-radius:18px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);text-align:left;cursor:pointer;box-shadow:var(--shadow);transition:transform .1s,border-color .15s,background .15s}
+.ptile:hover{border-color:var(--muted)}
+.ptile:active{transform:scale(.98)}
+.ptile .av{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:2.5px solid var(--pc);background:color-mix(in srgb,var(--pc) 16%,transparent);font:800 22px/1 "Barlow Condensed",sans-serif;color:var(--text);transition:background .15s,color .15s}
+.ptile .pn{flex:1;min-width:0;font:700 19px/1.15 Barlow,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptile .ck{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);font:800 14px/1 Barlow,sans-serif;font-style:normal;color:transparent;transition:all .15s}
+.ptile.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 13%,var(--surface))}
+.ptile.on .av{background:var(--pc);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.ptile.on .ck{background:var(--pc);border-color:var(--pc);color:#fff}
+
+.tgrid{display:grid;gap:10px}
+.tgrid.t3{grid-template-columns:repeat(3,1fr)}
+.tgrid.t4{grid-template-columns:repeat(4,1fr)}
+.ltile{display:grid;place-items:center;min-height:76px;border-radius:18px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;box-shadow:var(--shadow);transition:transform .1s,border-color .15s,background .15s}
+.ltile b{font:800 38px/1 "Barlow Condensed",sans-serif}
+.ltile:hover{border-color:var(--muted)}
+.ltile:active{transform:scale(.97)}
+.ltile.on{background:linear-gradient(150deg,var(--gold-2),var(--gold));border-color:transparent;color:var(--gold-ink);box-shadow:0 12px 28px -14px var(--glow)}
+
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.setup2 .swrow{padding:16px 16px;background:var(--surface);border:1.5px solid var(--line);border-radius:18px;box-shadow:var(--shadow);font-size:17px;font-weight:700}
+.setup2 .swrow.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 9%,var(--surface))}
+
+.sgo{position:sticky;bottom:0;margin:0 -2px;padding:14px 2px max(10px,env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 62%,transparent);z-index:5}
+.btn.big{width:100%;height:64px;border-radius:18px;font-size:22px;font-weight:800;letter-spacing:.02em;box-shadow:0 14px 34px -14px var(--glow)}
+.btn.big:disabled{box-shadow:none}
+
+
+/* Spielernamen immer vollständig lesbar, Kacheln rutschen bei Bedarf untereinander */
+.pgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.ptile{height:auto;min-height:64px}
+.ptile .pn{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:normal;hyphens:auto}
