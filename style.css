@@ -535,3 +535,125 @@ dialog{border-radius:18px;max-height:calc(100dvh - 32px);overflow:auto}
 .pgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
 .ptile{height:auto;min-height:64px}
 .ptile .pn{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:normal;hyphens:auto}
+
+/* Cricket: Endzustand */
+.ct th.win,.ct td.win{background:color-mix(in srgb,var(--gold) 20%,var(--surface))}
+.ct th.win{box-shadow:inset 0 -3px 0 var(--gold)}
+.cwin{display:flex;align-items:center;gap:14px;width:100%;justify-content:center;padding:6px 0}
+.cwin .trophy{font-size:44px;line-height:1}
+.cwin b{font:800 34px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;overflow-wrap:anywhere}
+.cwin small{display:block;margin-top:2px;color:var(--muted);font:500 14px Barlow,sans-serif}
+.dbtns .btn.big{grid-column:1/-1}
+.cwhint{grid-column:1/-1;margin:8px 0 0;text-align:center;color:var(--muted);font-size:13px}
+
+/* ===== Kacheln: vier Spiele ===== */
+.gtile{min-height:150px}
+.gtile .gt.long{font-size:clamp(28px,7.2vw,42px);line-height:.98}
+.gtile.x01s .gt{color:var(--gold)}
+.gtile.x01s{border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
+.sethero .gt.long{font-size:clamp(30px,7.5vw,46px)}
+.tgrid.t2{grid-template-columns:1fr 1fr}
+.ltile.txt{min-height:64px;padding:8px 10px;text-align:center}
+.ltile.txt b{font-size:22px;line-height:1.1}
+
+/* ===== Around the World ===== */
+#board.atw .adone{fill:#2c313b!important;stroke:#1b1f27;opacity:1}
+#board.atw .adonet{fill:#475060}
+#board.atw .atgt{stroke:var(--gold)!important;stroke-width:3.5;filter:drop-shadow(0 0 7px rgba(244,183,63,.9))}
+.apl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;width:100%}
+.apc{padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface)}
+.apc.cur{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 13%,var(--surface))}
+.apc.win{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,var(--surface))}
+.apc .an{display:flex;align-items:center;gap:6px;font:700 15px Barlow,sans-serif;overflow-wrap:anywhere}
+.apc .ac{font:600 14px Barlow,sans-serif;color:var(--muted)}
+.apc .ac b{font:800 34px/1 "Barlow Condensed",sans-serif;color:var(--text);margin-right:2px}
+.apc .abar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0 4px}
+.apc .abar i{display:block;height:100%;background:var(--pc);border-radius:3px;transition:width .3s}
+.apc .anx{font:500 12px Barlow,sans-serif;color:var(--muted)}
+.slot.f.ok{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+
+/* ===== Spieleinstellungen: ruhig, clean, satisfying ===== */
+.setup2{gap:26px}
+.sethero{padding:14px 18px;gap:14px;border-radius:20px}
+.sethero::after{display:none}
+.sethero .gt{font-size:clamp(30px,8vw,44px)}
+.sethero .gt.long{font-size:clamp(26px,6.5vw,36px)}
+.sback{width:40px;height:40px;font-size:26px}
+.slbl{display:flex;align-items:baseline;justify-content:space-between;font-size:11.5px;margin:0 2px 12px}
+.slbl small{margin:0}
+.snote.lead{margin:-10px 2px 0;font-size:14px}
+
+.pills{display:flex;flex-wrap:wrap;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:12px 18px 12px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);font:600 17px/1.2 Barlow,sans-serif;text-align:left;cursor:pointer;overflow-wrap:anywhere;transition:transform .12s,border-color .18s,background .18s,box-shadow .18s}
+.pill:hover{border-color:var(--muted)}
+.pill:active{transform:scale(.96)}
+.pill .pd{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--pc);background:var(--pc);transition:background .18s,transform .18s}
+.pill.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 14%,var(--surface));box-shadow:0 8px 22px -14px var(--pc)}
+.pill.on .pd{background:var(--pc);transform:scale(1.15)}
+
+.seg2{display:flex;padding:4px;gap:4px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.seg2 button{flex:1;min-height:46px;padding:0 10px;border:0;border-radius:12px;background:transparent;color:var(--muted);font:700 20px "Barlow Condensed",sans-serif;cursor:pointer;transition:background .18s,color .18s,transform .12s}
+.seg2 button:active{transform:scale(.97)}
+.seg2 button.on{background:linear-gradient(150deg,var(--gold-2),var(--gold));color:var(--gold-ink);box-shadow:0 6px 16px -8px var(--glow)}
+
+.rlist{border-radius:16px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.rlist .swrow{margin:0;padding:15px 16px;border:0;border-radius:0;background:transparent;box-shadow:none;font-size:17px;font-weight:600}
+.rlist .swrow+.swrow{border-top:1px solid var(--line)}
+.rlist .swrow.on{background:transparent}
+
+/* ===== HORSE ===== */
+#board.hzon [data-s]:not(.atgt){opacity:.32}
+#board.hz .atgt{stroke:var(--gold)!important;stroke-width:3.5;filter:drop-shadow(0 0 8px rgba(244,183,63,.95))}
+.apc .hl{display:flex;gap:6px;margin:6px 0 2px}
+.apc .hl span{font:800 22px/1 "Barlow Condensed",sans-serif;color:var(--muted);transition:color .2s,background .2s}
+.apc .hl span.on{color:var(--ember)}
+.apl.hapl{grid-template-columns:1fr}
+.hapl .apc{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px}
+.hapl .apc .anx{text-align:right}
+.hapl .apc .hl{grid-column:1/-1;margin:4px 0 0;gap:8px}
+.hapl .apc .hl span{flex:1;display:grid;place-items:center;height:48px;border-radius:10px;font-size:clamp(30px,9vw,40px);background:color-mix(in srgb,var(--muted) 16%,transparent);color:color-mix(in srgb,var(--text) 62%,var(--surface))}
+.hapl .apc .hl span.on{background:var(--ember);color:#fff}
+.apc.out{opacity:.45}
+.apc.out .an{text-decoration:line-through}
+.hturn{display:grid;gap:8px;width:100%}
+.hrow1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hrole{font:700 12px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.hrow3{display:flex;gap:8px}
+.hchips{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:44px}
+.hc{display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font:800 24px/1 "Barlow Condensed",sans-serif}
+.hc.now{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 8px 20px -12px var(--glow)}
+.hc.done{background:color-mix(in srgb,var(--gold) 20%,var(--surface));border-color:var(--gold);color:var(--muted)}
+.hc.done::after{content:"✓";font:800 14px Barlow,sans-serif;margin-left:6px;color:var(--gold)}
+.har{color:var(--muted);font-weight:700}
+.hph{color:var(--muted);font-size:14px}
+.hres{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:14px}
+.hres b{font:800 24px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.hres small{font:500 14px Barlow,sans-serif;color:var(--muted)}
+.hres.ok{background:color-mix(in srgb,var(--gold) 16%,var(--surface))}
+.hres.bad{background:color-mix(in srgb,var(--ember) 14%,var(--surface))}
+.hres.bad b{color:var(--ember)}
+.hcall{grid-column:1/-1;display:grid;gap:12px}
+.hact{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.hact .btn{height:54px}
+
+.hhint{margin:0;color:var(--muted);font-size:14px;line-height:1.4}
+.hhint b{color:var(--text)}
+
+.achcat.sumach{display:flex;align-items:center;gap:8px;color:var(--text)}
+
+/* ===== Einwilligung (DSGVO) ===== */
+body.nc>.wrap{display:none}
+#consent{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:var(--bg);overflow-y:auto}
+#consent[hidden]{display:none}
+#consent .cbox{width:min(540px,100%);padding:26px 24px;border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:var(--shadow)}
+#consent h2{margin:0 0 14px;font:800 clamp(30px,7vw,40px)/1 "Barlow Condensed",Impact,sans-serif;text-transform:uppercase}
+#consent p{margin:0 0 12px;font:500 16px/1.45 Barlow,system-ui,sans-serif}
+#consent .chint{color:var(--muted);font-size:14px}
+#consent .cact{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+#consent .cact .btn{flex:1 1 150px}
+.priv{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:14px!important;color:var(--muted)}
+.priv b{color:var(--text)}
+#dsgvoDlg h3,#micDlg h3{font:800 20px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 6px}
+#dsgvoDlg .hint,#micDlg .hint{margin:0 0 8px}
+#dsgvoDlg .dact{margin-top:8px}
+#dsgvoDlg{max-height:calc(100% - 32px);overflow-y:auto}

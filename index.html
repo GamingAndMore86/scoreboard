@@ -10,10 +10,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Scoreboard">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="nc">
+<div id="consent" hidden role="dialog" aria-modal="true" aria-labelledby="cTitle"><div class="cbox">
+  <div id="cMain"><h2 id="cTitle">Hinweis &amp; Einwilligung</h2>
+  <p class="priv"><b>Private Seite:</b> Dies ist eine private Seite für den privaten Hobbygebrauch. Sie stellt in keiner Weise etwas Kommerzielles dar, möchte nichts Kommerzielles darstellen und wird nichts Kommerzielles darstellen.</p>
+  <p>Diese Seite lädt ihre Schriftarten (Barlow) von Google Fonts. Dabei wird deine <b>IP-Adresse an Server von Google übertragen</b>, möglicherweise auch in Drittländer wie die USA. Das passiert nur mit deiner Zustimmung.</p>
+  <p>Deine Spielerdaten und Statistiken bleiben ausschließlich lokal in deinem Browser.</p>
+  <p class="chint">Ohne Zustimmung kann die Seite nicht genutzt werden. Du kannst die Einwilligung jederzeit im Menü unter „⋯“ › „DSGVO“ widerrufen.</p>
+  <div class="cact"><button class="btn win" id="cYes">Zustimmen</button><button class="btn ghost" id="cNo">Ablehnen</button></div></div>
+  <div id="cDenied" hidden><h2>Ohne Zustimmung geht es nicht</h2><p>Die Seite wurde nicht geladen. Lade sie neu, wenn du doch zustimmen möchtest.</p></div>
+</div></div>
 <div id="scrim"></div><canvas id="fx"></canvas><div id="flash"></div><div id="banner"></div>
 <div id="dart" hidden>
   <div class="dhead"><div class="tools"><button class="icon" id="dClose">Schließen</button><button class="icon" id="dWake" aria-label="Display anlassen" title="Display anlassen">☀</button><button class="icon" id="dAuto" aria-label="Automatisch weiter nach 4 Sekunden" title="Auto-Weiter nach 4 Sekunden">⏱</button></div><div class="dtitle" id="dTitle"></div><button class="icon" id="dUndo">Dart zurück</button></div>
@@ -31,13 +39,14 @@
     <h1>Scoreboard</h1>
     <div class="tools">
       <button class="icon" id="statBtn">Statistik</button>
-      <button class="icon" id="undo" disabled>Rückgängig</button>
       <button class="icon sq" id="themeBtn" aria-label="Design umschalten" title="Hell / Dunkel"></button>
       <details class="more" id="more">
         <summary class="icon sq" aria-label="Mehr" title="Mehr">⋯</summary>
         <div class="menu">
+          <button class="icon" id="undo" disabled>Rückgängig</button>
           <button class="icon" id="wakeBtn">Display: aus</button>
           <button class="icon" id="mute" aria-pressed="false">Sound an</button>
+          <button class="icon" id="dsgvoBtn">DSGVO</button>
           <button class="icon danger" id="resetBtn">Zurücksetzen</button>
         </div>
       </details>
@@ -59,6 +68,36 @@
 <dialog id="wdDlg"><h2>Wunschdoppel</h2><p class="hint" id="wdTxt"></p><div class="wdgrid" id="wdGrid"></div><div class="dact"><button class="btn win" id="wdSave">Speichern</button><button class="btn ghost" id="wdClear">Leeren</button><button class="btn ghost" id="wdNo">Abbrechen</button></div></dialog>
 <dialog id="resetDlg"><h2>Alles zurücksetzen</h2><p class="hint">Löscht alle Spieler, Scores, Statistiken und das laufende Spiel. Direkt danach holt „Rückgängig“ den Stand noch zurück. Zur Bestätigung RESET eintippen.</p><input id="resetIn" type="text" autocomplete="off" autocapitalize="characters" aria-label="RESET zur Bestätigung eintippen"><div class="dact"><button class="btn danger" id="resetGo" disabled>Alles löschen</button><button class="btn ghost" id="resetNo">Abbrechen</button></div>
 </dialog>
-<script src="app.js"></script>
+<dialog id="micDlg"><h2>Spracheingabe</h2><p class="hint">Die Spracheingabe nutzt die Spracherkennung deines Browsers bzw. Geräts. Das Mikrofon nimmt nur auf, solange du es einschaltest. Für die Auswertung werden die Audiodaten je nach Browser und Gerät an einen Anbieter gesendet (z. B. Google bei Chrome, Apple bei Safari, Microsoft bei Edge). Dabei kann auch deine IP-Adresse übertragen werden. Diese Seite selbst speichert keine Aufnahmen.</p><p class="hint">Die Spracheingabe ist freiwillig. Ohne Zustimmung bleibt das Mikrofon aus und du tippst die Würfe wie gewohnt. Du kannst die Einwilligung im Menü unter „⋯“ › „DSGVO“ widerrufen.</p><div class="dact"><button class="btn win" id="micYes">Zustimmen &amp; Mikro nutzen</button><button class="btn ghost" id="micNo">Abbrechen</button></div></dialog>
+<dialog id="dsgvoDlg"><h2>DSGVO</h2>
+  <p class="priv"><b>Private Seite:</b> Dies ist eine private Seite für den privaten Hobbygebrauch. Sie stellt in keiner Weise etwas Kommerzielles dar, möchte nichts Kommerzielles darstellen und wird nichts Kommerzielles darstellen.</p>
+  <h3>Google Fonts</h3><p class="hint">Du hast zugestimmt, dass beim Laden der Schriftart deine IP-Adresse an Google übertragen wird. Deine Spielerdaten bleiben lokal in deinem Browser. Ein Widerruf lädt die Seite neu und fragt erneut nach. Ohne Zustimmung kann die Seite nicht genutzt werden.</p>
+  <div class="dact"><button class="btn danger" id="dsgvoRevoke">Einwilligung widerrufen</button></div>
+  <h3>Spracheingabe (Mikrofon)</h3><p class="hint" id="dsgvoMicTxt"></p><p class="hint">Die Spracheingabe nutzt die Spracherkennung deines Browsers bzw. Geräts. Das Mikrofon nimmt nur auf, solange du es einschaltest. Für die Auswertung werden die Audiodaten je nach Browser und Gerät an einen Anbieter gesendet (z. B. Google bei Chrome, Apple bei Safari, Microsoft bei Edge). Dabei kann auch deine IP-Adresse übertragen werden. Diese Seite selbst speichert keine Aufnahmen.</p>
+  <div class="dact"><button class="btn danger" id="dsgvoMicRevoke">Mikro-Einwilligung widerrufen</button></div>
+  <div class="dact"><button class="btn ghost" id="dsgvoNo">Schließen</button></div></dialog>
+<script>
+(function(){
+  var K="sb-consent",M="sb-mic",ok=false,c=document.getElementById("consent"),$=function(i){return document.getElementById(i);};
+  try{ok=localStorage.getItem(K)==="1";}catch(e){}
+  function micOk(){try{return localStorage.getItem(M)==="1";}catch(e){return false;}}
+  function micPaint(){$("dsgvoMicTxt").innerHTML=micOk()?"<b>Status:</b> Einwilligung erteilt.":"<b>Status:</b> Keine Einwilligung. Beim ersten Nutzen des Mikrofons wirst du gefragt.";$("dsgvoMicRevoke").disabled=!micOk();}
+  function go(){
+    c.hidden=true;document.body.classList.remove("nc");
+    var l=document.createElement("link");l.rel="stylesheet";
+    l.href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap";
+    document.head.appendChild(l);
+    var s=document.createElement("script");s.src="app.js";document.body.appendChild(s);
+  }
+  $("dsgvoBtn").onclick=function(){$("more").open=false;micPaint();$("dsgvoDlg").showModal();};
+  $("dsgvoNo").onclick=function(){$("dsgvoDlg").close();};
+  $("dsgvoRevoke").onclick=function(){try{localStorage.removeItem(K);}catch(e){}location.reload();};
+  $("dsgvoMicRevoke").onclick=function(){try{localStorage.removeItem(M);}catch(e){}window.sbMicOk=false;micPaint();};
+  if(ok){go();return;}
+  c.hidden=false;
+  $("cYes").onclick=function(){try{localStorage.setItem(K,"1");}catch(e){}go();};
+  $("cNo").onclick=function(){$("cMain").hidden=true;$("cDenied").hidden=false;};
+})();
+</script>
 </body>
 </html>
