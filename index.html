@@ -60,7 +60,8 @@
 <dialog id="pcInfoDlg" class="pcinfo"><h2>Player Card erklärt</h2>
   <p class="hint"><b>So entsteht deine Karte:</b> Ab 300 Darts (X01 und Training) wird die Karte freigeschaltet. Aus deinen Spieldaten werden fünf Rubriken berechnet, jede auf einer Skala von 1 bis 94. Aus den fünf Rubriken ergibt sich der Gesamtwert OVR (maximal 92). Je höher, desto besser.</p>
   <p class="hint"><b>So wird ein Teilwert umgerechnet:</b> Jeder Teilwert (z. B. dein Ø) wird anhand einer festen Skala in Punkte von 1 bis 94 übersetzt. Beispiel Ø pro 3 Darts: 30 ≈ 14 Punkte, 45 ≈ 36, 60 ≈ 56, 75 ≈ 70, 100 ≈ 88. Die Rubrik ist dann der gewichtete Mittelwert ihrer Teilwerte.</p>
-  <p class="hint"><b>Fehlende Daten:</b> Fehlt ein Teilwert oder eine ganze Rubrik, wird sie nicht als 0 gewertet. Die Gewichte der übrigen werden anteilig hochgerechnet. Training zählt für SCR, CHK und CON. CLT und MNT basieren nur auf Matches gegen Gegner.</p>
+  <p class="hint"><b>Wenig Daten:</b> Gibt es für einen Teilwert noch kaum Daten, gilt er als „so gut wie dein Grundniveau“. Mit jedem Spiel zählen deine echten Werte mehr. Dadurch bleibt der OVR vergleichbar und springt am Anfang weniger. Training zählt für SCR, CHK und CON.</p>
+  <p class="hint"><b>Augenhöhe:</b> Clutch und Mental sagen, ob du gegen gleich starke Gegner mehr oder weniger gewinnst, als zu erwarten wäre. Deshalb zählen nur Spiele, in denen alle höchstens 8 OVR-Punkte auseinanderliegen. Zwischen 9 und 12 Punkten Abstand zählt ein Spiel nur anteilig, ab 12 gar nicht. Clutch zählt außerdem nur knappe Legs: Ein Leg zählt nur, wenn der Verlierer im Finish-Bereich seines Rangs war (Rest bis 40 bei Bronze, 80 bei Silber, 120 bei Gold, 170 bei Diamond, ohne Double-Out 180). Der Rang kommt aus dem Grundniveau, ohne Karte gilt Bronze. Wer bei 209 abschließt, während der Gegner weit weg ist, sammelt keinen Clutch. Dein Grundniveau kommt aus SCR, CHK und CON. Clutch und Mental sind Plus oder Minus darauf.</p>
 
   <details class="pcx"><summary><b>SCR · Scoring</b><small>Wie hoch du punktest</small></summary><ul>
     <li><b>Ø pro 3 Darts (45 %):</b> deine Gesamtpunkte geteilt durch deine Darts, mal 3.</li>
@@ -70,33 +71,33 @@
   </ul></details>
 
   <details class="pcx"><summary><b>CHK · Checkout</b><small>Wie sicher du beendest</small></summary><ul>
-    <li><b>Double-Quote (65 %):</b> Treffer pro Dart, der auf ein Doppel geht (Rest 40 oder weniger und gerade, oder Bullseye). Das ist deine Checkout-Quote. Gilt nur mit Double-Out, ab 5 Versuchen.</li>
+    <li><b>Double-Quote (65 %):</b> Treffer pro Dart, der auf ein Doppel geht (Rest 40 oder weniger und gerade, oder Bullseye). Das ist deine Checkout-Quote. Gilt nur mit Double-Out.</li>
     <li><b>High Finish (20 %):</b> dein höchster Checkout.</li>
     <li><b>Bull-Quote (15 %):</b> Anteil deiner Darts im Bull (Bullseye voll, Bull 25 halb gewertet).</li>
   </ul></details>
 
   <details class="pcx"><summary><b>CON · Konstanz</b><small>Wie stabil dein Niveau bleibt</small></summary><ul>
-    <li><b>Streuung Spiel-Ø (40 %):</b> wie stark dein Ø von Spiel zu Spiel schwankt (letzte 20 Spiele, ab 4 Spielen). Weniger Schwankung ist besser.</li>
+    <li><b>Streuung Spiel-Ø (40 %):</b> wie stark dein Ø von Spiel zu Spiel schwankt (letzte 20 Spiele). Weniger Schwankung ist besser.</li>
     <li><b>Daneben (30 %):</b> Anteil der Darts ohne Punkte. Weniger ist besser.</li>
-    <li><b>Runden unter 40 (30 %):</b> Anteil der Aufnahmen mit weniger als 40 Punkten, Bust zählt mit. Gezählt wird nur, solange der Rest über 170 liegt. Weniger ist besser, ab 10 Runden.</li>
+    <li><b>Runden unter 40 (30 %):</b> Anteil der Aufnahmen mit weniger als 40 Punkten, Bust zählt mit. Gezählt wird nur, solange der Rest über 170 liegt. Weniger ist besser.</li>
   </ul></details>
 
   <details class="pcx"><summary><b>CLT · Clutch</b><small>Leistung unter Druck</small></summary><ul>
-    <li><b>Entscheidungsleg-Winrate (40 %):</b> Anteil der Legs gewonnen, in denen beide Spieler nur noch ein Leg zum Matchgewinn brauchen. Ab 2 solcher Legs.</li>
-    <li><b>Break-Quote (30 %):</b> Anteil der Legs gewonnen, in denen der Gegner angeworfen hat. Nur bei 2 Spielern, ab 3 Legs.</li>
-    <li><b>Winrate (30 %):</b> Anteil gewonnener Spiele, ab 5 Spielen.</li>
-  </ul>Nur Matches über mehrere Legs bzw. gegen Gegner, kein Training.</details>
+    <li><b>Entscheidungsleg-Winrate (40 %):</b> Anteil der Legs gewonnen, in denen beide Spieler nur noch ein Leg zum Matchgewinn brauchen. Nur Augenhöhe.</li>
+    <li><b>Break-Quote (30 %):</b> Anteil der Legs gewonnen, in denen der Gegner angeworfen hat. Nur bei 2 Spielern, nur Augenhöhe.</li>
+    <li><b>Winrate (30 %):</b> Anteil gewonnener Spiele, nur Augenhöhe. Bei mehr als 2 Spielern gilt 1 geteilt durch die Spielerzahl als Erwartung.</li>
+  </ul>Nur Matches gegen Gegner auf Augenhöhe, kein Training.</details>
 
   <details class="pcx"><summary><b>MNT · Mental</b><small>Nervenstärke und Erholung</small></summary><ul>
-    <li><b>Bust-Quote (30 %):</b> Anteil der Aufnahmen, die im Bust enden. Weniger ist besser, ab 10 Match-Runden.</li>
-    <li><b>Legs nach Rückstand (25 %):</b> Anteil der Legs gewonnen, während du im Match hinten liegst. Ab 3 Legs.</li>
-    <li><b>Comeback-Quote (25 %):</b> Anteil der Matches gewonnen, in denen du mindestens 2 Legs zurücklagst. Ab 3 solcher Matches, braucht Best of 5 oder länger.</li>
-    <li><b>Siegquote nach Niederlage (20 %):</b> Anteil der Spiele gewonnen, die direkt auf eine Niederlage folgen. Ab 3 Fällen.</li>
-  </ul>Nur Matches, kein Training.</details>
+    <li><b>Bust-Quote (30 %):</b> Anteil der Aufnahmen, die im Bust enden. Weniger ist besser.</li>
+    <li><b>Legs nach Rückstand (25 %):</b> Anteil der Legs gewonnen, während du im Match hinten liegst. Nur Augenhöhe.</li>
+    <li><b>Comeback-Quote (25 %):</b> Anteil der Matches gewonnen, in denen du mindestens 2 Legs zurücklagst. Nur Augenhöhe, braucht Best of 5 oder länger.</li>
+    <li><b>Siegquote nach Niederlage (20 %):</b> Anteil der Spiele gewonnen, die direkt auf eine Niederlage folgen. Nur Augenhöhe.</li>
+  </ul>Nur Matches gegen Gegner, kein Training.</details>
 
   <details class="pcx"><summary><b>OVR · Overall</b><small>Dein Gesamtwert</small></summary><ul>
     <li>Gewichteter Mittelwert der Rubriken: SCR 30 %, CHK 25 %, CON 15 %, CLT 15 %, MNT 15 %.</li>
-    <li>Kartenstufen: Bronze unter 45, Silber 45 bis 64, Gold 65 bis 79, Elite ab 80.</li>
+    <li>Kartenstufen: Bronze unter 45, Silber 45 bis 64, Gold 65 bis 79, Diamond ab 80.</li>
   </ul></details>
 
   <details class="pcx"><summary><b>Spielertypen</b><small>Titel für besondere Stärken</small></summary><ul>

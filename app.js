@@ -152,6 +152,7 @@
     var counts=game.mode!=="cricket"&&game.mode!=="atw"&&game.mode!=="horse";
     var rb={};if(game.mode==="x01"&&game.dAtt)ids.forEach(function(pid){var q=byId(pid);if(q)rb[pid]=ratingsOf(q);});
     ids.forEach(function(pid){var p=byId(pid);if(!p||!counts)return;p.games++;if(game.mode==="x01"&&game.dAtt){p.dAtt=(p.dAtt||0)+(game.dAtt[pid]||0);p.dHit=(p.dHit||0)+((game.dHit&&game.dHit[pid])||0);mergeStats(p,pid,pid===id);pushHist(p,pid,pid===id,gid);}if(pid===id){p.wins++;p.streak++;}else{p.streak=0;}});
+    if(game.mode==="x01"&&game.dAtt&&!game.training)fairMerge(ids,id,gid);
     var achPend=[],am={};
     ids.forEach(function(pid){var pp=byId(pid);if(pp&&game.mode==="x01"&&game.dAtt){var nw=commitAch(pp,pid,id,false);am[pid]=achAll(pid,nw);if(nw.length)achPend.push([pp,nw]);}});
     var pcu=[];if(game.mode==="x01"&&game.dAtt)ids.forEach(function(pid){var q=byId(pid);if(q&&!q.pcu&&ratingsOf(q)){q.pcu=1;pcu.push(pid);}});
@@ -268,11 +269,13 @@
   function switchRow(on,attr,title,sub){
     return '<button type="button" class="swrow'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" data-'+attr+'="1"><span>'+title+'<small>'+sub+'</small></span><i class="sw2"></i></button>';
   }
-  function pcTier(o){return o<45?"bronze":o<65?"silver":o<80?"gold":"elite";}
+  function pcTier(o,f){return f||(o<45?"bronze":o<65?"silver":o<80?"gold":"diamond");}
+  /* Finish-Bereich fürs Clutch-Zählen, je Rang aus dem Grundniveau (ohne Karte: Bronze): Bronze 40, Silber 80, Gold 120, Diamond 170 (ohne Double-Out 180). */
+  function pcFin(p,dout){var r=p?ratingsOf(p):null,b=r?r.base:0,f=b<45?40:b<65?80:b<80?120:170;return f===170&&!dout?180:f;}
   function pcMini(p,on){
     var r=ratingsOf(p),col=colorOf(p),base='<button type="button" class="pmc'+(on?' on':'')+(r?' t-'+pcTier(r.ovr):' locked')+'" style="--pc:'+col+'" data-chip="'+p.id+'" aria-pressed="'+on+'" aria-label="'+esc(p.name)+(r?', OVR '+r.ovr:', Player Card gesperrt')+'">';
     if(!r)return base+'<span class="pmc-lk">🔒</span><span class="pmc-name">'+esc(p.name)+flagHtml(p)+'</span><span class="pmc-arch">Player Card ab '+PC_MIN+' Darts</span><span class="pmc-chk">✓</span></button>';
-    return base+'<span class="pmc-head"><span class="pmc-ovr"><b>'+r.ovr+'</b><i>OVR</i></span><span class="pmc-id"><span class="pmc-name">'+esc(p.name)+flagHtml(p)+'</span><span class="pmc-arch">'+esc(r.arch||"Ohne Typ")+'</span></span></span><span class="pmc-st">'+PC_CATS.map(function(q){var v=r.c[q[0]];return '<span><b>'+(v==null?"–":v)+'</b><i>'+q[0]+'</i></span>';}).join("")+'</span><span class="pmc-chk">✓</span></button>';
+    return base+'<span class="pmc-head"><span class="pmc-ovr"><b>'+r.ovr+'</b><i>OVR</i></span><span class="pmc-id"><span class="pmc-name">'+esc(p.name)+flagHtml(p)+'</span>'+(r.arch?'<span class="pmc-arch">'+esc(r.arch)+'</span>':'')+'</span></span><span class="pmc-st">'+PC_CATS.map(function(q){var v=r.c[q[0]];return '<span><b>'+(v==null?"–":v)+'</b><i>'+q[0]+'</i></span>';}).join("")+'</span><span class="pmc-chk">✓</span></button>';
   }
   function setupHtml(){
     var tr=training,darts=gmode!=="manual",x01=darts&&gmode!=="cricket"&&gmode!=="atw"&&gmode!=="horse",n=selected.length,min=tr?1:2;
@@ -329,8 +332,10 @@
     var el=document.getElementById("pstrip");
     el.hidden=!players.length||picking||!!game;
     if(el.hidden){el.innerHTML="";return;}
+    var TN={bronze:"Bronze",silver:"Silber",gold:"Gold",diamond:"Diamond"};
     el.innerHTML='<div class="plabel">Spieler</div><div class="chips pchips">'+players.map(function(p){
-      return '<button type="button" class="chip pchip" style="--pc:'+colorOf(p)+'" data-pst="'+p.id+'" title="Statistik öffnen"><i class="cd"></i>'+esc(p.name)+'</button>';
+      var r=ratingsOf(p),t=r?pcTier(r.ovr):null;
+      return '<button type="button" class="pst'+(r?' t-'+t:' locked')+'" style="--pc:'+colorOf(p)+'" data-pst="'+p.id+'" title="Statistik öffnen" aria-label="'+esc(p.name)+(r?', OVR '+r.ovr+', '+TN[t]:', Player Card gesperrt')+', Statistik öffnen"><span class="pst-o">'+(r?r.ovr:'🔒')+'</span><span class="pst-id"><span class="pst-n"><i class="pst-d"></i>'+esc(p.name)+flagHtml(p)+'</span><span class="pst-t">'+(r?TN[t]:'Card gesperrt')+'</span></span></button>';
     }).join("")+'<button type="button" class="chip padd" data-padd="1">+ Spieler</button></div>';
   }
   function idleHtml(){
@@ -571,20 +576,28 @@
   }
   function closeLeg(id,gs){
     game.ptsAcc=game.ptsAcc||{};game.lw=game.lw||{};
+    /* Clutch-relevant ist ein Leg nur, wenn der Verlierer im Finish-Bereich seines Rangs war: Sieger: ein Gegner <= Bereich des Siegers, Verlierer: eigener Rest <= eigener Bereich. */
+    var tight=function(){return false;};
+    if(!game.training&&game.ids.length>1){
+      var fins={},minO=1e9;
+      game.ids.forEach(function(q){fins[q]=pcFin(byId(q),game.dout);if(q!==id)minO=Math.min(minO,game.rem[q]);});
+      tight=function(pid){return pid===id?minO<=fins[pid]:game.rem[pid]<=fins[pid];};
+      game.ids.forEach(function(pid){gstat(pid).tl=tight(pid)?1:0;});
+    }
     if(game.legs>1&&!game.training&&game.ids.length>1){
       var nd=game.need||1,dec=game.ids.filter(function(q){return (game.lw[q]||0)===nd-1;}).length>=2;
       game.ids.forEach(function(pid){
         var mo=0;game.ids.forEach(function(q){if(q!==pid)mo=Math.max(mo,game.lw[q]||0);});
         var g2=gstat(pid);
         if((game.lw[pid]||0)<mo){g2.tbp=(g2.tbp||0)+1;if(pid===id)g2.tbw=(g2.tbw||0)+1;}
-        if(dec){g2.dl=(g2.dl||0)+1;if(pid===id)g2.dlw=(g2.dlw||0)+1;}
+        if(dec){g2.dl=(g2.dl||0)+1;if(pid===id)g2.dlw=(g2.dlw||0)+1;if(tight(pid)){g2.tdl=(g2.tdl||0)+1;if(pid===id)g2.tdlw=(g2.tdlw||0)+1;}}
       });
     }
     game.ids.forEach(function(pid){game.ptsAcc[pid]=(game.ptsAcc[pid]||0)+(game.start-game.rem[pid]);});
     game.lw[id]=(game.lw[id]||0)+1;
     if(game.ids.length===2&&!game.training){
       var si=((game.first||0)+(game.legNo||0))%2,other=game.ids[1-si],go=gstat(other);
-      go.brAtt=(go.brAtt||0)+1;if(id===other)go.brHit=(go.brHit||0)+1;
+      go.brAtt=(go.brAtt||0)+1;if(id===other)go.brHit=(go.brHit||0)+1;if(tight(other)){go.tbA=(go.tbA||0)+1;if(id===other)go.tbH=(go.tbH||0)+1;}
     }
     var ldn=(game.ld&&game.ld[id])||0;
     gs.bl=gs.bl?Math.min(gs.bl,ldn):ldn;gs.legs=(gs.legs||0)+1;
@@ -1277,14 +1290,14 @@
   }
   /* Gimmick: Fantasiewerte von Profis (ohne SPD) */
   var PC_PROS=[
-    {id:"pro:taylor",name:"Phil Taylor",color:"#e5484d",ovr:92,c:{SCR:90,CHK:91,CON:93,CLT:93,MNT:94},arch:"The Machine + The Clutch Player"},
-    {id:"pro:littler",name:"Luke Littler",color:"#3b82f6",ovr:88,c:{SCR:90,CHK:85,CON:87,CLT:88,MNT:86},arch:"The Scorer + The Clutch Player"},
-    {id:"pro:mvg",name:"Michael van Gerwen",color:"#f97316",ovr:87,c:{SCR:89,CHK:83,CON:84,CLT:86,MNT:85}},
-    {id:"pro:humphries",name:"Luke Humphries",color:"#8b5cf6",ovr:85,c:{SCR:85,CHK:85,CON:87,CLT:84,MNT:86}},
-    {id:"pro:price",name:"Gerwyn Price",color:"#14b8a6",ovr:84,c:{SCR:83,CHK:86,CON:82,CLT:87,MNT:88}},
-    {id:"pro:vanveen",name:"Gian van Veen",color:"#eab308",ovr:83,c:{SCR:85,CHK:82,CON:83,CLT:81,MNT:82}}
+    {id:"pro:taylor",name:"Phil Taylor",flag:"en",tier:"diamond",color:"#e5484d",ovr:92,c:{SCR:90,CHK:91,CON:93,CLT:93,MNT:94},arch:"The Machine + The Clutch Player"},
+    {id:"pro:littler",name:"Luke Littler",flag:"en",color:"#3b82f6",ovr:88,c:{SCR:90,CHK:85,CON:87,CLT:88,MNT:86},arch:"The Scorer + The Clutch Player"},
+    {id:"pro:mvg",name:"Michael van Gerwen",flag:"nl",color:"#f97316",ovr:87,c:{SCR:89,CHK:83,CON:84,CLT:86,MNT:85}},
+    {id:"pro:humphries",name:"Luke Humphries",flag:"en",color:"#8b5cf6",ovr:85,c:{SCR:85,CHK:85,CON:87,CLT:84,MNT:86}},
+    {id:"pro:price",name:"Gerwyn Price",flag:"wl",color:"#14b8a6",ovr:84,c:{SCR:83,CHK:86,CON:82,CLT:87,MNT:88}},
+    {id:"pro:vanveen",name:"Gian van Veen",flag:"nl",color:"#eab308",ovr:83,c:{SCR:85,CHK:82,CON:83,CLT:81,MNT:82}}
   ];
-  function proOf(id){var q=PC_PROS.filter(function(x){return x.id===id;})[0];return q?{p:{name:q.name,color:q.color},r:{ovr:q.ovr,c:q.c,arch:q.arch||pcArch(q.c,true,q.ovr),foot:"Fantasiewerte · nicht echt"}}:null;}
+  function proOf(id){var q=PC_PROS.filter(function(x){return x.id===id;})[0];return q?{p:{name:q.name,color:q.color,flag:q.flag},r:{ovr:q.ovr,tier:q.tier,c:q.c,arch:q.arch||pcArch(q.c,true,q.ovr),foot:"Fantasiewerte · nicht echt"}}:null;}
   /* Performance Trend: wird beim Tageswechsel (5 Uhr) einmal berechnet und berücksichtigt alle Spiele bis zum Vortag. */
   function dayStart(){var d=new Date(Date.now()-5*3600*1000);d.setHours(0,0,0,0);return d.getTime()+5*3600*1000;}
   function trendCalc(p,cut){
@@ -1295,36 +1308,70 @@
     return {dir:rel>=.03?1:rel<=-.03?-1:0,d:lastA-prevA,w:w,l:lastA,p:prevA,rel:rel,u:hs[hs.length-1].t};
   }
   function trendGet(p){var dk=dayKey();if(!p.trend||p.trend.day!==dk||p.trend.v===undefined)p.trend={day:dk,v:trendCalc(p,dayStart())};return p.trend.v;}
+  /* Datenglättung: Wenige Daten ziehen einen Teilwert zum Anker bzw. Erwartungswert, viele Daten setzen sich durch. */
+  /* Augenhöhe: Clutch und Mental zählen nur Spiele, in denen alle Spieler höchstens PC_FAIR Punkte auseinanderliegen; bis PC_FADE blendet das Gewicht linear aus. Clutch zählt zusätzlich nur knappe Legs (Verlierer im Finish-Bereich seines Rangs). */
+  var PC_FAIR=8,PC_FADE=12;
+  function pcSm(v,n,k,a){return v==null?a:(v*n+a*k)/(n+k);}
+  function pcRel(obs,exp,n,k,t){if(!(n>0)||obs==null)return 0;var r=(obs*n+exp*k)/(n+k);return pcV(r,t)-pcV(exp,t);}
+  function pcFairW(ls){
+    if(ls.some(function(x){return x==null;}))return 0;
+    var gap=Math.max.apply(null,ls)-Math.min.apply(null,ls);
+    return gap<=PC_FAIR?1:gap>=PC_FADE?0:(PC_FADE-gap)/(PC_FADE-PC_FAIR);
+  }
+  /* Nach einem X01-Spiel: Gewicht der Augenhöhe bestimmen und Clutch-/Mental-Zähler gewichtet fortschreiben. */
+  function fairMerge(ids,winId,gid){
+    if(ids.length<2)return;
+    var ls=ids.map(function(pid){var q=byId(pid),r=q&&ratingsOf(q);return r?r.base:null;}),w=pcFairW(ls);
+    if(w<=0)return;
+    var n=ids.length;
+    ids.forEach(function(pid){
+      var q=byId(pid);if(!q||!q.st)return;
+      var s=q.st,gs=(game.gs&&game.gs[pid])||{},won=pid===winId?1:0,ldf=(game.fx&&game.fx.ldef&&game.fx.ldef[pid])||0;
+      var he=q.hist&&q.hist[q.hist.length-1];if(he&&he.g===gid){he.fw=Math.round(w*100)/100;he.e=Math.round(1000/n)/1000;}
+      var add=function(k,v){s[k]=(s[k]||0)+w*v;};
+      var tl=gs.tl?1:0;
+      add("cg",tl);add("cwn",tl*won);add("cge",tl/n);
+      add("cdl",gs.tdl||0);add("cdlw",gs.tdlw||0);add("cbr",gs.tbH||0);add("cbra",gs.tbA||0);
+      add("ftbp",gs.tbp||0);add("ftbw",gs.tbw||0);
+      if(game.legs>1&&ldf>=2){add("fcmb",1);add("fcmw",won);}
+    });
+  }
   function ratingsOf(p){
     var s=p.st;if(!s||!s.darts||s.darts<PC_MIN)return null;
     var t=segTotals(s.seg),all=t.all||1,tr=s.turns||0;
-    var avg=s.pts/s.darts*3,f9=s.f9d?s.f9p/s.f9d*3:null,hi=tr?(s.c100+s.c140+s.c180)/tr:null,h14=tr?(s.c140+s.c180)/tr:null,lo=(s.sn||0)>=10?s.sl/s.sn*100:null,cmq=(s.cmb||0)>=3?s.cmw/s.cmb*100:null;
-    var dq=(p.dAtt||0)>=5?(p.dHit||0)/p.dAtt*100:null,fd=(s.fl||0)>=2?s.fd/s.fl:null,bull=(t.b50+t.b25*.5)/all,miss=t.m/all*100;
+    var avg=s.pts/s.darts*3,f9=s.f9d?s.f9p/s.f9d*3:null,hi=tr?(s.c100+s.c140+s.c180)/tr:null,h14=tr?(s.c140+s.c180)/tr:null,lo=(s.sn||0)>0?s.sl/s.sn*100:null;
+    var dq=(p.dAtt||0)>0?(p.dHit||0)/p.dAtt*100:null,bull=(t.b50+t.b25*.5)/all,miss=t.m/all*100,hc=s.hiCO>0?s.hiCO:null;
     var hs=histOf(p),ga=hs.slice(-20).filter(function(g){return g.dn>=9;}).map(function(g){return g.pts/g.dn*3;}),cv=null;
-    if(ga.length>=4){var m=ga.reduce(function(x,y){return x+y;},0)/ga.length,v=ga.reduce(function(x,y){return x+(y-m)*(y-m);},0)/ga.length;cv=m?Math.sqrt(v)/m:null;}
-    var brk=(s.bra||0)>=3?(s.br||0)/s.bra*100:null,win=p.games>=5?rate(p):null,bust=(s.mtr||0)>=10?s.mbu/s.mtr*100:null;
-    var an=0,aw=0;for(var i=1;i<hs.length;i++)if(!hs[i-1].w){an++;if(hs[i].w)aw++;}
-    var bounce=an>=3?aw/an*100:null,hc=s.hiCO>0?s.hiCO:null,dec=(s.dl||0)>=2?s.dlw/s.dl*100:null,cb=(s.tbp||0)>=3?s.tbw/s.tbp*100:null;
-    var c={
-      SCR:pcR(pcW([[pcV(avg,PC_T.avg),.45],[pcV(f9,PC_T.f9),.15],[pcV(hi,PC_T.hi),.25],[pcV(h14,PC_T.h14),.15]])),
-      CHK:pcR(pcW([[pcV(dq,PC_T.dq),.65],[pcV(hc,PC_T.hc),.2],[pcV(bull,PC_T.bu),.15]])),
-      CON:pcR(pcW([[pcV(cv,PC_T.cv),.4],[pcV(miss,PC_T.ms),.3],[pcV(lo,PC_T.lo),.3]])),
-      CLT:pcR(pcW([[pcV(brk,PC_T.br),.3],[pcV(dec,PC_T.wr),.4],[pcV(win,PC_T.wr),.3]])),
-      MNT:pcR(pcW([[pcV(bust,PC_T.bs),.3],[pcV(bounce,PC_T.wr),.2],[pcV(cb,PC_T.br),.25],[pcV(cmq,PC_T.cm),.25]]))
-    };
+    if(ga.length>=2){var m=ga.reduce(function(x,y){return x+y;},0)/ga.length,v=ga.reduce(function(x,y){return x+(y-m)*(y-m);},0)/ga.length;cv=m?Math.sqrt(v)/m:null;}
+    /* Kernwerte (unabhängig von Siegen und Gegnern). Anker = Rating aus dem Ø. */
+    var A=pcV(avg,PC_T.avg);
+    var scr=pcW([[A,.45],[pcSm(pcV(f9,PC_T.f9),s.f9d||0,27,A),.15],[pcSm(pcV(hi,PC_T.hi),tr,20,A),.25],[pcSm(pcV(h14,PC_T.h14),tr,40,A),.15]]);
+    var chk=pcW([[pcSm(pcV(dq,PC_T.dq),p.dAtt||0,10,A),.65],[pcSm(pcV(hc,PC_T.hc),s.legs||0,4,A),.2],[pcSm(pcV(bull,PC_T.bu),all,60,A),.15]]);
+    var con=pcW([[pcSm(pcV(cv,PC_T.cv),ga.length,6,A),.4],[pcSm(pcV(miss,PC_T.ms),all,60,A),.3],[pcSm(pcV(lo,PC_T.lo),s.sn||0,15,A),.3]]);
+    var B=(.3*scr+.25*chk+.15*con)/.7;
+    /* Clutch und Mental: Basis + Über-/Unterleistung gegenüber dem Erwartungswert, nur Spiele auf Augenhöhe. */
+    var fg=s.cg||0,winObs=fg>0?(s.cwn||0)/fg*100:null,winExp=fg>0?(s.cge||0)/fg*100:50;
+    var dec=(s.cdl||0)>0?s.cdlw/s.cdl*100:null,brk=(s.cbra||0)>0?s.cbr/s.cbra*100:null,cb=(s.ftbp||0)>0?s.ftbw/s.ftbp*100:null,cmq=(s.fcmb||0)>0?s.fcmw/s.fcmb*100:null;
+    var an=0,aw=0,ae=0;
+    for(var i=1;i<hs.length;i++){var h0=hs[i-1],h1=hs[i],wt=Math.min(h0.fw||0,h1.fw||0);if(!h0.w&&wt>0){an+=wt;ae+=wt*(h1.e||.5);if(h1.w)aw+=wt;}}
+    var bnc=an>0?aw/an*100:null,bncE=an>0?ae/an*100:50;
+    var bust=(s.mtr||0)>0?s.mbu/s.mtr*100:null;
+    var clt=B+.3*pcRel(brk,45,s.cbra||0,6,PC_T.br)+.4*pcRel(dec,50,s.cdl||0,4,PC_T.wr)+.3*pcRel(winObs,winExp,fg,8,PC_T.wr);
+    var mnt=pcW([[pcSm(pcV(bust,PC_T.bs),s.mtr||0,20,B),.3],[B+pcRel(bnc,bncE,an,6,PC_T.wr),.2],[B+pcRel(cb,50,s.ftbp||0,6,PC_T.br),.25],[B+pcRel(cmq,15,s.fcmb||0,5,PC_T.cm),.25]]);
+    var c={SCR:pcR(scr),CHK:pcR(chk),CON:pcR(con),CLT:pcR(clt),MNT:pcR(mnt)};
     var tnd=trendGet(p);
     var km={tr:tnd};
     var ovr=pcR(pcW([[c.SCR,.3],[c.CHK,.25],[c.CON,.15],[c.CLT,.15],[c.MNT,.15]]),PC_OVR_MAX);
-    var arch=pcArch(c,cmq!=null,ovr);
-    var P=function(x,d){return x==null?"–":fmt(x)+(d||"");};
+    var arch=pcArch(c,(s.fcmb||0)>=3,ovr);
+    var P=function(x,d){return x==null?"–":fmt(x)+(d||"");},W=function(n,x){return n>=1&&x!=null?fmt(x)+" %":"–";};
     var rows={
       SCR:[["Ø pro 3 Darts",fmt(avg)],["Erste 9 Ø",f9!=null?fmt(f9):"–"],["100+-Runden",hi!=null?fmt(hi*100)+" %":"–"],["140+-Runden",h14!=null?fmt(h14*100)+" %":"–"]],
       CHK:[["Double-Quote",P(dq," %")],["High Finish",hc||"–"],["Bull-Quote",fmt(bull*100)+" %"]],
       CON:[["Streuung Spiel-Ø",cv!=null?fmt(cv*100)+" %":"–"],["Daneben",fmt(miss)+" %"],["Runden unter 40",P(lo," %")]],
-      CLT:[["Entscheidungsleg-Winrate",(s.dl||0)>0?fmt(s.dlw/s.dl*100)+" %<small>"+s.dlw+" von "+s.dl+"</small>":"–"],["Break-Quote",P(brk," %")],["Winrate",P(win," %")]],
-      MNT:[["Bust-Quote",P(bust," %")],["Sieg nach Niederlage",P(bounce," %")],["Legs nach Rückstand",(s.tbp||0)>0?s.tbw+" von "+s.tbp:"–"],["Comeback-Quote",(s.cmb||0)>0?fmt(s.cmw/s.cmb*100)+" %<small>"+(s.cmw||0)+" von "+s.cmb+"</small>":"–"]]
+      CLT:[["Entscheidungsleg-Winrate",W(s.cdl||0,dec)],["Break-Quote",W(s.cbra||0,brk)],["Winrate knappe Spiele",W(fg,winObs)]],
+      MNT:[["Bust-Quote",P(bust," %")],["Sieg nach Niederlage",W(an,bnc)],["Legs nach Rückstand",W(s.ftbp||0,cb)],["Comeback-Quote",W(s.fcmb||0,cmq)]]
     };
-    return {c:c,ovr:ovr,arch:arch,darts:s.darts,g:s.g,rows:rows,km:km,s:s};
+    return {c:c,ovr:ovr,arch:arch,base:B,darts:s.darts,g:s.g,rows:rows,km:km,s:s};
   }
   var pcuQ=[];
   document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-pcinfo]");if(b){var d=document.getElementById("pcInfoDlg");if(d&&!d.open)d.showModal();}});
@@ -1348,9 +1395,9 @@
   function dlHtml(d){return d==null?'':(d>0?'<em class="dl up">+'+d+'</em>':d<0?'<em class="dl dn">−'+Math.abs(d)+'</em>':'<em class="dl eq">±0</em>');}
   function pcCardHtml(p,r,D){
     D=D||{};
-    var tier=pcTier(r.ovr),col=colorOf(p);
+    var tier=pcTier(r.ovr,r.tier),col=colorOf(p);
     var st=PC_CATS.map(function(q){var v=r.c[q[0]];return '<div class="pcs"><b>'+(v==null?"–":v)+'</b>'+dlHtml(D.c&&D.c[q[0]])+'<span>'+q[0]+'</span><i><u style="width:'+(v||0)+'%"></u></i></div>';}).join("");
-    return '<div class="pcard t-'+tier+'" style="--pc:'+col+'"><div class="pc-top"><div class="pc-ovr"><b>'+r.ovr+'</b><span>OVR</span>'+dlHtml(D.o)+'</div><div class="pc-id"><div class="pc-name">'+esc(p.name)+flagHtml(p)+'</div><div class="pc-arch">'+esc(r.arch||"Ohne Typ")+'</div></div><i class="dot2"></i></div><div class="pc-stats">'+st+'</div><div class="pc-foot">'+(r.foot||(sNum(r.darts)+' Darts in '+r.g+(r.g===1?' Spiel':' Spielen')))+'</div></div>';
+    return '<div class="pcard t-'+tier+'" style="--pc:'+col+'"><div class="pc-top"><div class="pc-ovr"><b>'+r.ovr+'</b><span>OVR</span>'+dlHtml(D.o)+'</div><div class="pc-id"><div class="pc-name">'+esc(p.name)+flagHtml(p)+'</div>'+(r.arch?'<div class="pc-arch">'+esc(r.arch)+'</div>':'')+'</div><i class="dot2"></i></div><div class="pc-stats">'+st+'</div><div class="pc-foot">'+(r.foot||(sNum(r.darts)+' Darts in '+r.g+(r.g===1?' Spiel':' Spielen')))+'</div></div>';
   }
   document.addEventListener("click",function(e){
     var b=e.target.closest&&e.target.closest("[data-trend]");if(!b)return;
@@ -1374,10 +1421,10 @@
     return '<button type="button" class="pch-tr '+cls+'" data-trend="1" title="Performance Trend: tippen für Erklärung" aria-label="Performance Trend '+(t.dir>0?"steigend":t.dir<0?"fallend":"stabil")+', tippen für Erklärung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+ln+'</svg></button>';
   }
   function pcHeroHtml(p,r){
-    var tier=pcTier(r.ovr),tn={bronze:"Bronze",silver:"Silber",gold:"Gold",elite:"Elite"}[tier];
+    var tier=pcTier(r.ovr),tn={bronze:"Bronze",silver:"Silber",gold:"Gold",diamond:"Diamond"}[tier];
     return '<section class="pch t-'+tier+'" style="--pc:'+colorOf(p)+'">'+pcTrendHtml(r)+'<button type="button" class="pch-info" data-pcinfo="1" aria-label="Erklärung zur Player Card" title="Erklärung">?</button>'+
       '<div class="pch-ovr"><b>'+r.ovr+'</b><span>OVR</span></div>'+
-      '<div class="pch-id"><div class="pch-tier">'+tn+'-Card</div><div class="pch-name"><i class="dot2"></i>'+esc(p.name)+'<button type="button" class="pch-flag'+(flagOf(p)?'':' empty')+'" data-sx="flag" title="'+(flagOf(p)?flagOf(p)[1]+' · ändern':'Nationalflagge wählen')+'" aria-label="Nationalflagge wählen">'+(flagOf(p)?flagOf(p)[2]:'+')+'</button></div><div class="pch-arch">'+esc(r.arch||"Ohne Typ")+'</div>'+(function(){var q=pcQual(r);return '<div class="pch-q q-'+q.cls+'" title="'+sNum(r.darts)+' Darts in '+r.g+(r.g===1?' Spiel':' Spielen')+'"><i></i><i></i><i></i><span>'+q.l+'</span></div>';})()+'</div>'+
+      '<div class="pch-id"><div class="pch-tier">'+tn+'-Card</div><div class="pch-name"><i class="dot2"></i>'+esc(p.name)+'<button type="button" class="pch-flag'+(flagOf(p)?'':' empty')+'" data-sx="flag" title="'+(flagOf(p)?flagOf(p)[1]+' · ändern':'Nationalflagge wählen')+'" aria-label="Nationalflagge wählen">'+(flagOf(p)?flagOf(p)[2]:'+')+'</button></div>'+(r.arch?'<div class="pch-arch">'+esc(r.arch)+'</div>':'')+''+(function(){var q=pcQual(r);return '<div class="pch-q q-'+q.cls+'" title="'+sNum(r.darts)+' Darts in '+r.g+(r.g===1?' Spiel':' Spielen')+'"><i></i><i></i><i></i><span>'+q.l+'</span></div>';})()+'</div>'+
       '<div class="pch-meta"><b>'+sNum(r.darts)+'</b><span>Darts</span><b>'+r.g+'</b><span>'+(r.g===1?'Spiel':'Spiele')+'</span></div></section>';
   }
   var pcSub="vals",pcLines={OVR:1},pcSet=null;
@@ -1386,8 +1433,8 @@
   function cardTabHtml(p){
     var r=ratingsOf(p),dn=(p.st&&p.st.darts)||0;
     if(!r)return '<div class="pclock"><div class="pclock-i">🔒</div><b>Player Card ab '+PC_MIN+' Darts</b><p>Noch '+(PC_MIN-dn)+' Darts bis zur Freischaltung (X01 und Training zählen).</p><div class="pclock-bar"><i style="width:'+Math.min(100,dn/PC_MIN*100)+'%"></i></div></div>';
-    var body=pcSub==="dev"?pcDevHtml(p,r):pcSub==="cmp"?pcCmpHtml(p,r):pcValsHtml(p,r);
-    return '<div class="pcsubs">'+segHtml([["vals","Werte"],["dev","Entwicklung"],["cmp","Vergleich"]],pcSub,"pcsub")+'</div>'+body;
+    var body=pcSub==="dev"?pcDevHtml(p,r):pcSub==="cmp"?pcCmpHtml(p,r):pcSub==="pro"?pcProsHtml():pcValsHtml(p,r);
+    return '<div class="pcsubs">'+segHtml([["vals","Werte"],["dev","Entwicklung"],["cmp","Vergleich"],["pro","Profis"]],pcSub,"pcsub")+'</div>'+body;
   }
   function pcValsHtml(p,r){
     var top=PC_CATS.slice().sort(function(x,y){return (r.c[y[0]]||0)-(r.c[x[0]]||0);})[0][0];
@@ -1396,7 +1443,7 @@
       return '<div class="pccol'+(q[0]===top?' best':'')+'"><div class="pcc-h"><span class="pcc-code">'+q[0]+'</span><span class="pcc-name">'+q[1]+'</span><b class="pcc-v">'+(v==null?"–":v)+'</b><i class="pcc-bar"><u style="width:'+(v||0)+'%"></u></i></div>'+
         r.rows[q[0]].map(function(x){return '<div class="pcc-r"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>';}).join("")+'</div>';
     }).join("");
-    return pcHeroHtml(p,r)+'<div class="pccols">'+cols+'</div>';
+    return pcHeroHtml(p,r)+'<div class="pccols">'+cols+'</div><p class="note2">Clutch und Mental zählen nur Spiele gegen ähnlich starke Gegner (±8 OVR) und sind als Plus oder Minus zu deinem Grundniveau gerechnet. Clutch zählt nur knappe Legs, in denen der Verlierer im Finish-Bereich seines Rangs war (Bronze bis 40, Silber bis 80, Gold bis 120, Diamond bis 170). Je mehr Daten, desto genauer.</p>';
   }
   function pcDevHtml(p,r){
     var pts=(p.pch||[]).slice(-40),n=pts.length,keys=["OVR"].concat(PC_CATS.map(function(q){return q[0];}));
@@ -1422,9 +1469,13 @@
     var sum=n>1?'OVR seit '+fd(first.t)+': '+first.o+' → '+lastp.o+' ('+(dlt>0?'+'+dlt:dlt<0?'−'+Math.abs(dlt):'±0')+')':'Erster Messpunkt am '+fd(first.t)+'. Ab dem nächsten Spiel entsteht eine Linie.';
     return '<section class="pcpanel"><h3 class="pctitle">Entwicklung</h3><div class="chips pcd-chips">'+chips+'</div><svg class="pcd" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Verlauf der Player-Card-Werte"><g class="pcd-g">'+g+'</g><g class="pcd-x">'+xt+'</g>'+lines+'</svg><p class="note2">'+sum+'. Ein Punkt entspricht einem Spiel.</p></section>';
   }
+  function pcProsHtml(){
+    var cards=PC_PROS.map(function(q){var x=proOf(q.id);return '<button type="button" class="pcpro" data-pcpro="'+q.id+'" aria-label="'+esc(q.name)+', OVR '+q.ovr+', im Vergleich anzeigen">'+pcCardHtml(x.p,x.r)+'</button>';}).join("");
+    return '<section class="pcpanel"><h3 class="pctitle">Profis</h3><p class="hint">Fantasiewerte, keine echten Messdaten. Tippe auf eine Karte, um dich mit ihr zu vergleichen.</p></section><div class="pcpros">'+cards+'</div>';
+  }
   function pcEntity(id,cur){
-    var pr=proOf(id);if(pr)return {id:id,name:pr.p.name,color:pr.p.color,ovr:pr.r.ovr,c:pr.r.c,arch:pr.r.arch,pro:true};
-    var q=byId(id),r=q&&ratingsOf(q);return r?{id:id,name:q.name,color:colorOf(q),ovr:r.ovr,c:r.c,arch:r.arch}:null;
+    var pr=proOf(id);if(pr)return {id:id,name:pr.p.name,color:pr.p.color,ovr:pr.r.ovr,c:pr.r.c,arch:pr.r.arch,pro:true,tier:pcTier(pr.r.ovr,pr.r.tier)};
+    var q=byId(id),r=q&&ratingsOf(q);return r?{id:id,name:q.name,color:colorOf(q),ovr:r.ovr,c:r.c,arch:r.arch,tier:pcTier(r.ovr)}:null;
   }
   function pcRadar(es){
     var cx=170,cy=160,R=112,ang=function(i){return (-90+i*72)*Math.PI/180;},pt=function(i,v){return [cx+R*v/100*Math.cos(ang(i)),cy+R*v/100*Math.sin(ang(i))];};
@@ -1432,7 +1483,7 @@
     [25,50,75,100].forEach(function(l){rings+='<polygon points="'+PC_CATS.map(function(q,i){return pt(i,l).map(function(x){return x.toFixed(1);}).join(",");}).join(" ")+'"/>';});
     PC_CATS.forEach(function(q,i){var e=pt(i,100),t=pt(i,118);ax+='<line x1="'+cx+'" y1="'+cy+'" x2="'+e[0].toFixed(1)+'" y2="'+e[1].toFixed(1)+'"/>';lb+='<text x="'+t[0].toFixed(1)+'" y="'+(t[1]+4).toFixed(1)+'" text-anchor="middle">'+q[0]+'</text>';});
     var polys=es.map(function(e){return '<polygon class="rd" style="--cc:'+e.color+'" points="'+PC_CATS.map(function(q,i){return pt(i,e.c[q[0]]||0).map(function(x){return x.toFixed(1);}).join(",");}).join(" ")+'"/>';}).join("");
-    return '<svg class="pcrad" viewBox="0 0 340 330" role="img" aria-label="Radar der fünf Werte"><g class="rg">'+rings+ax+'</g><g class="rl">'+lb+'</g>'+polys+'</svg>';
+    return '<svg class="pcrad" viewBox="0 0 340 330" role="img" aria-label="Radar der fünf Werte"><g class="rg">'+rings+ax+'</g><g class="rl">'+lb+'</g>'+polys+es.map(function(e){return PC_CATS.map(function(q,i){var t=pt(i,e.c[q[0]]||0);return '<circle class="rdd" style="--cc:'+e.color+'" cx="'+t[0].toFixed(1)+'" cy="'+t[1].toFixed(1)+'" r="3.6"/>';}).join("");}).join("")+'</svg>';
   }
   function pcCmpHtml(p,r){
     if(pcSet===null){var f=players.filter(function(q){return q.id!==p.id&&ratingsOf(q);})[0];pcSet=[f?f.id:"pro:taylor"];}
@@ -1443,10 +1494,12 @@
       '<div class="pcm-sel"><span class="pcm-l">Profis · Fantasiewerte</span><div class="chips">'+PC_PROS.map(function(q){return chip({id:q.id,name:q.name,color:q.color},sel.indexOf(q.id)>-1);}).join("")+'</div></div>';
     var rows=[["OVR","Overall"]].concat(PC_CATS),mx={};
     rows.forEach(function(q){mx[q[0]]=Math.max.apply(null,ents.map(function(e){return (q[0]==="OVR"?e.ovr:e.c[q[0]])||0;}));});
-    var head='<div class="pcm-h0"></div>'+ents.map(function(e){return '<div class="pcm-h" style="--cc:'+e.color+'"><span class="pcm-n"><i class="dot2"></i>'+esc(e.name)+'</span><small>'+esc(e.arch||"")+'</small></div>';}).join("");
+    var omx=Math.max.apply(null,ents.map(function(e){return e.ovr||0;})),top=ents.filter(function(e){return (e.ovr||0)===omx;}).length===1?ents.map(function(e){return e.ovr||0;}).indexOf(omx):-1;
+    var head='<div class="pcm-h0"></div>'+ents.map(function(e,i){return '<div class="pcm-h t-'+e.tier+(i===top?' top':'')+'" style="--cc:'+e.color+'"><b class="pcm-o">'+e.ovr+'</b><span class="pcm-n"><i class="dot2"></i>'+esc(e.name)+'</span><small>'+esc(e.arch||"")+'</small></div>';}).join("");
     var body=rows.map(function(q){
       return '<div class="pcm-rl'+(q[0]==="OVR"?' ov':'')+'">'+q[0]+'<small>'+q[1]+'</small></div>'+ents.map(function(e){var v=q[0]==="OVR"?e.ovr:e.c[q[0]];return '<div class="pcm-c'+(v===mx[q[0]]&&ents.length>1?' best':'')+(q[0]==="OVR"?' ov':'')+'" style="--cc:'+e.color+'"><b>'+(v==null?"–":v)+'</b><i><u style="width:'+(v||0)+'%"></u></i></div>';}).join("");
     }).join("");
+    if(ents.length>1){var wins=ents.map(function(){return 0;});PC_CATS.forEach(function(q){var w=[];ents.forEach(function(e,i){if((e.c[q[0]]||0)===mx[q[0]])w.push(i);});if(w.length===1)wins[w[0]]++;});body+='<div class="pcm-rl">WINS<small>Kategorien</small></div>'+ents.map(function(e,i){return '<div class="pcm-c wins"><b>'+wins[i]+'<small> von 5</small></b></div>';}).join("");}
     return '<section class="pcpanel"><h3 class="pctitle">Vergleich</h3>'+chips+(sel.length?'':'<p class="hint" style="margin-top:10px">Wähle Mitspieler oder Profis aus (bis zu drei).</p>')+'</section>'+
       '<div class="pccmpgrid"><section class="pcpanel pcrad-w">'+pcRadar(ents)+'<div class="pcrad-l">'+ents.map(function(e){return '<span style="--cc:'+e.color+'"><i class="dot2"></i>'+esc(e.name)+'</span>';}).join("")+'</div></section>'+
       '<section class="pcpanel"><div class="pcm" style="--n:'+ents.length+'">'+head+body+'</div>'+(ents.some(function(e){return e.pro;})?'<p class="note2">Profi-Werte sind Fantasiewerte, keine echten Messdaten.</p>':'')+'</section></div>';
@@ -1828,6 +1881,7 @@
     var r=e.target.closest("[data-sr]");if(r){statRange=r.dataset.sr;renderStats();return;}
     var sm=e.target.closest("[data-sm]");if(sm){statMode=sm.dataset.sm;renderStats();return;}
     var tb=e.target.closest("[data-stab]");if(tb){statTab=tb.dataset.stab;renderStats();return;}
+    var pb=e.target.closest("[data-pcpro]");if(pb){pcSet=[pb.dataset.pcpro];pcSub="cmp";renderStats();return;}
     var sb=e.target.closest("[data-pcsub]");if(sb){pcSub=sb.dataset.pcsub;renderStats();return;}
     var lb=e.target.closest("[data-pcline]");if(lb){var lk=lb.dataset.pcline;if(pcLines[lk])delete pcLines[lk];else pcLines[lk]=1;renderStats();return;}
     var cb=e.target.closest("[data-pcset]");if(cb&&!cb.disabled){var ci=cb.dataset.pcset,ix=(pcSet||[]).indexOf(ci);pcSet=pcSet||[];if(ix>-1)pcSet.splice(ix,1);else pcSet.push(ci);renderStats();return;}

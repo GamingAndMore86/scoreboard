@@ -943,3 +943,42 @@ body.nc>.wrap{display:none}
 .pcc-r>span{flex:1 1 90px;min-width:0;overflow-wrap:anywhere;hyphens:auto}
 .pcc-r b{margin-left:auto;text-align:right}
 .pcc-r b small{display:block;font:500 11px Barlow,sans-serif;color:var(--muted)}
+
+/* ===== Diamond, Glanz, Profi-Karten, Vergleich 2.0 ===== */
+.pcsubs{max-width:560px}
+.pcard.t-diamond{--tc:#8fe9ff;background:linear-gradient(160deg,color-mix(in srgb,#8fe9ff 32%,var(--surface)),color-mix(in srgb,#a78bfa 16%,var(--surface)) 55%,var(--surface));box-shadow:0 0 0 1px var(--tc),0 0 36px color-mix(in srgb,var(--tc) 55%,transparent)}
+.pch.t-diamond{--tc:#8fe9ff;background:linear-gradient(120deg,color-mix(in srgb,#8fe9ff 32%,var(--surface)),color-mix(in srgb,#a78bfa 14%,var(--surface)) 55%,var(--surface));box-shadow:0 0 0 1px var(--tc),0 0 40px color-mix(in srgb,var(--tc) 50%,transparent)}
+.pmc.t-diamond{--tc:#8fe9ff}
+.pcard.t-elite::before,.pcard.t-diamond::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.2) 48%,transparent 58%);background-size:260% 100%;background-position:150% 0;animation:pcshine 5s ease-in-out infinite}
+.pcard.t-diamond::before{background-image:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.34) 48%,transparent 60%)}
+@keyframes pcshine{0%{background-position:150% 0}55%,100%{background-position:-50% 0}}
+@media (prefers-reduced-motion:reduce){.pcard.t-elite::before,.pcard.t-diamond::before{animation:none;opacity:.5}}
+.pcpros{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;justify-items:center;margin-top:16px}
+.pcpro{all:unset;display:block;width:min(350px,100%);border-radius:24px;cursor:pointer;transition:transform .15s}
+.pcpro:hover{transform:translateY(-3px)}
+.pcpro:active{transform:scale(.98)}
+.pcpro:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.pcm-h{--tc:var(--cc);position:relative;padding:12px 10px;margin-bottom:6px;border-radius:14px;border:1px solid var(--line);border-top:3px solid var(--tc);background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 16%,transparent),transparent)}
+.pcm-h.t-bronze{--tc:#c98a5a}.pcm-h.t-silver{--tc:#aab4c3}.pcm-h.t-gold{--tc:#f4b73f}.pcm-h.t-elite{--tc:#ffd86b}.pcm-h.t-diamond{--tc:#8fe9ff}
+.pcm-o{display:block;margin-bottom:6px;font:800 42px/.9 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--tc) 72%,var(--text))}
+.pcm-h.top .pcm-o::after{content:"\1F451";margin-left:6px;font-size:18px}
+.pcm-c.wins b{font-size:22px}
+.pcm-c.wins b small{font:600 12px Barlow,sans-serif;color:var(--muted)}
+.pcrad .rdd{fill:color-mix(in srgb,var(--cc) 66%,var(--text));stroke:var(--surface);stroke-width:1.5}
+@media (max-width:520px){.pcm{grid-template-columns:62px repeat(var(--n),minmax(0,1fr));gap:0 6px}.pcm-o{font-size:30px}.pcm-n{font-size:14px}.pcm-h small{font-size:10px}}
+
+/* ===== Startseite: Mini-Player-Cards statt Bubbles ===== */
+.pst{--tc:var(--muted);--pcv:color-mix(in srgb,var(--pc) 66%,var(--text));--tx:color-mix(in srgb,var(--tc) 72%,var(--text));position:relative;display:flex;align-items:center;gap:10px;min-width:136px;padding:9px 16px 13px 12px;border-radius:14px;border:2px solid var(--tc);background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 20%,var(--surface)),var(--surface) 70%);color:var(--text);text-align:left;cursor:pointer;overflow:hidden;transition:transform .12s,box-shadow .18s}
+.pst::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--pcv)}
+.pst:hover{box-shadow:0 8px 22px -14px var(--tc)}
+.pst:active{transform:scale(.97)}
+.pst:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pst.t-bronze{--tc:#c98a5a}.pst.t-silver{--tc:#aab4c3}.pst.t-gold{--tc:#f4b73f}.pst.t-elite{--tc:#ffd86b}.pst.t-diamond{--tc:#8fe9ff}
+.pst-o{min-width:36px;text-align:center;font:800 38px/.9 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--tx)}
+.pst-id{display:flex;flex-direction:column;min-width:0}
+.pst-n{display:flex;align-items:center;gap:6px;font:800 19px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;overflow-wrap:anywhere}
+.pst-d{flex:none;width:10px;height:10px;border-radius:50%;background:var(--pcv);box-shadow:0 0 0 2px color-mix(in srgb,var(--text) 30%,transparent)}
+.pst-t{margin-top:3px;font:700 11px "Barlow Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--tx)}
+.pst.locked{border-color:var(--line);background:var(--surface)}
+.pst.locked .pst-o{font-size:22px;color:var(--muted)}
+.pst.locked .pst-t{color:var(--muted)}
