@@ -55,16 +55,86 @@
   <section id="game"></section>
   <section id="pstrip" class="pstrip"></section>
 </div>
+<dialog id="pcuDlg" class="pcu-dlg"></dialog>
+<dialog id="trendDlg" class="trdlg"></dialog>
+<dialog id="pcInfoDlg" class="pcinfo"><h2>Player Card erklärt</h2>
+  <p class="hint"><b>So entsteht deine Karte:</b> Ab 300 Darts (X01 und Training) wird die Karte freigeschaltet. Aus deinen Spieldaten werden fünf Rubriken berechnet, jede auf einer Skala von 1 bis 94. Aus den fünf Rubriken ergibt sich der Gesamtwert OVR (maximal 92). Je höher, desto besser.</p>
+  <p class="hint"><b>So wird ein Teilwert umgerechnet:</b> Jeder Teilwert (z. B. dein Ø) wird anhand einer festen Skala in Punkte von 1 bis 94 übersetzt. Beispiel Ø pro 3 Darts: 30 ≈ 14 Punkte, 45 ≈ 36, 60 ≈ 56, 75 ≈ 70, 100 ≈ 88. Die Rubrik ist dann der gewichtete Mittelwert ihrer Teilwerte.</p>
+  <p class="hint"><b>Fehlende Daten:</b> Fehlt ein Teilwert oder eine ganze Rubrik, wird sie nicht als 0 gewertet. Die Gewichte der übrigen werden anteilig hochgerechnet. Training zählt für SCR, CHK und CON. CLT und MNT basieren nur auf Matches gegen Gegner.</p>
+
+  <details class="pcx"><summary><b>SCR · Scoring</b><small>Wie hoch du punktest</small></summary><ul>
+    <li><b>Ø pro 3 Darts (45 %):</b> deine Gesamtpunkte geteilt durch deine Darts, mal 3.</li>
+    <li><b>Ø erste 9 Darts (15 %):</b> dein Ø in den ersten drei Aufnahmen jedes Legs. Zeigt, wie stark du startest.</li>
+    <li><b>Runden mit 100+ (25 %):</b> Anteil deiner Aufnahmen mit mindestens 100 Punkten (180er und 140er zählen mit).</li>
+    <li><b>Runden mit 140+ (15 %):</b> Anteil deiner Aufnahmen mit mindestens 140 Punkten.</li>
+  </ul></details>
+
+  <details class="pcx"><summary><b>CHK · Checkout</b><small>Wie sicher du beendest</small></summary><ul>
+    <li><b>Double-Quote (65 %):</b> Treffer pro Dart, der auf ein Doppel geht (Rest 40 oder weniger und gerade, oder Bullseye). Das ist deine Checkout-Quote. Gilt nur mit Double-Out, ab 5 Versuchen.</li>
+    <li><b>High Finish (20 %):</b> dein höchster Checkout.</li>
+    <li><b>Bull-Quote (15 %):</b> Anteil deiner Darts im Bull (Bullseye voll, Bull 25 halb gewertet).</li>
+  </ul></details>
+
+  <details class="pcx"><summary><b>CON · Konstanz</b><small>Wie stabil dein Niveau bleibt</small></summary><ul>
+    <li><b>Streuung Spiel-Ø (40 %):</b> wie stark dein Ø von Spiel zu Spiel schwankt (letzte 20 Spiele, ab 4 Spielen). Weniger Schwankung ist besser.</li>
+    <li><b>Daneben (30 %):</b> Anteil der Darts ohne Punkte. Weniger ist besser.</li>
+    <li><b>Runden unter 40 (30 %):</b> Anteil der Aufnahmen mit weniger als 40 Punkten, Bust zählt mit. Gezählt wird nur, solange der Rest über 170 liegt. Weniger ist besser, ab 10 Runden.</li>
+  </ul></details>
+
+  <details class="pcx"><summary><b>CLT · Clutch</b><small>Leistung unter Druck</small></summary><ul>
+    <li><b>Entscheidungsleg-Winrate (40 %):</b> Anteil der Legs gewonnen, in denen beide Spieler nur noch ein Leg zum Matchgewinn brauchen. Ab 2 solcher Legs.</li>
+    <li><b>Break-Quote (30 %):</b> Anteil der Legs gewonnen, in denen der Gegner angeworfen hat. Nur bei 2 Spielern, ab 3 Legs.</li>
+    <li><b>Winrate (30 %):</b> Anteil gewonnener Spiele, ab 5 Spielen.</li>
+  </ul>Nur Matches über mehrere Legs bzw. gegen Gegner, kein Training.</details>
+
+  <details class="pcx"><summary><b>MNT · Mental</b><small>Nervenstärke und Erholung</small></summary><ul>
+    <li><b>Bust-Quote (30 %):</b> Anteil der Aufnahmen, die im Bust enden. Weniger ist besser, ab 10 Match-Runden.</li>
+    <li><b>Legs nach Rückstand (25 %):</b> Anteil der Legs gewonnen, während du im Match hinten liegst. Ab 3 Legs.</li>
+    <li><b>Comeback-Quote (25 %):</b> Anteil der Matches gewonnen, in denen du mindestens 2 Legs zurücklagst. Ab 3 solcher Matches, braucht Best of 5 oder länger.</li>
+    <li><b>Siegquote nach Niederlage (20 %):</b> Anteil der Spiele gewonnen, die direkt auf eine Niederlage folgen. Ab 3 Fällen.</li>
+  </ul>Nur Matches, kein Training.</details>
+
+  <details class="pcx"><summary><b>OVR · Overall</b><small>Dein Gesamtwert</small></summary><ul>
+    <li>Gewichteter Mittelwert der Rubriken: SCR 30 %, CHK 25 %, CON 15 %, CLT 15 %, MNT 15 %.</li>
+    <li>Kartenstufen: Bronze unter 45, Silber 45 bis 64, Gold 65 bis 79, Elite ab 80.</li>
+  </ul></details>
+
+  <details class="pcx"><summary><b>Spielertypen</b><small>Titel für besondere Stärken</small></summary><ul>
+    <li>Erst ab OVR 65 (Gold) und nur bei sehr guten Werten.</li>
+    <li><b>The Scorer</b> (SCR), <b>The Finisher</b> (CHK), <b>The Machine</b> (CON), <b>The Clutch Player</b> (CLT), <b>The Comeback King</b> (MNT, braucht Comeback-Daten).</li>
+    <li>Ein Typ ab Rubrik-Wert 70. Ein zweiter Typ nur, wenn beide Rubriken mindestens 80 haben.</li>
+    <li><b>The Allrounder:</b> alle fünf Rubriken liegen höchstens 5 Punkte auseinander und keine ist unter 55. Er schließt andere Typen aus.</li>
+  </ul></details>
+
+  <details class="pcx"><summary><b>Performance Trend</b><small>Pfeil oben rechts auf der Karte</small></summary><ul>
+    <li>Vergleicht deinen Spiel-Ø der letzten 10 Spiele mit den 10 davor (ab 6 Spielen mit kleineren Fenstern).</li>
+    <li>↗ ab 3 % besser, ↘ ab 3 % schlechter. Bleibt dein Niveau annähernd gleich (unter 3 %), erscheint kein Pfeil. Zählt nicht in OVR.</li>
+    <li>Der Trend wird einmal pro Tag berechnet (Tageswechsel um 5 Uhr) und zählt alle Spiele bis zum Vortag. Heutige Spiele fließen erst morgen ein, der Pfeil springt nicht nach jedem Spiel.</li>
+    <li>Tippe auf den Pfeil, um deine Zahlen zu sehen.</li>
+  </ul></details>
+
+  <details class="pcx"><summary><b>Datenbasis</b><small>Wie verlässlich die Karte ist</small></summary><ul>
+    <li>Gering: unter 1.000 Darts oder unter 10 Spiele.</li>
+    <li>Solide: ab 1.000 Darts und 10 Spielen.</li>
+    <li>Hoch: ab 3.000 Darts und 30 Spielen.</li>
+    <li>Bei geringer Basis können einzelne Spiele die Werte stark verschieben.</li>
+  </ul></details>
+
+  <p class="hint" style="margin-top:14px">Die Profi-Karten im Vergleich sind Fantasiewerte, keine echten Messdaten.</p>
+  <div class="dact"><button class="btn ghost" id="pcInfoX" onclick="this.closest('dialog').close()">Schließen</button></div></dialog>
+
 <dialog id="addDlg"><h2>Neuer Spieler</h2>
   <input id="name" type="text" maxlength="24" placeholder="Name des Spielers" autocomplete="off" aria-label="Name des Spielers">
   <p class="hint err" id="addErr" hidden></p>
   <div class="swatches" id="addSw" aria-label="Farbe wählen"></div>
+  <details class="wdopt" id="addFlagBox"><summary id="addFlagSum">Nationalflagge <small>optional</small></summary><div class="flaggrid" id="addFlagGrid"></div></details>
   <details class="wdopt" id="addWdBox"><summary>Wunschdoppel <small>optional</small></summary><p class="hint">Bis zu zwei Doppelfelder wählen. Das zuerst gewählte ist Nr. 1. Die Finish-Vorschläge steuern dann diese Felder an.</p><div class="wdgrid" id="addWdGrid"></div></details>
   <div class="dact"><button class="btn win" id="addBtn">Anlegen</button><button class="btn ghost" id="addNo">Abbrechen</button></div>
 </dialog>
 <dialog id="colDlg"><h2>Farbe wählen</h2><div class="swatches" id="colSw"></div><div class="dact"><button class="btn ghost" id="colClose">Schließen</button></div></dialog>
 <dialog id="delDlg"><h2>Spieler löschen</h2><p class="hint" id="delTxt"></p><input id="delIn" type="text" autocomplete="off" aria-label="Namen zur Bestätigung eintippen"><div class="dact"><button class="btn danger" id="delGo" disabled>Endgültig löschen</button><button class="btn ghost" id="delNo">Abbrechen</button></div>
 </dialog>
+<dialog id="flagDlg"><h2>Nationalflagge</h2><p class="hint" id="flagTxt"></p><div class="flaggrid" id="flagGrid"></div><div class="dact"><button class="btn ghost" id="flagClear">Keine Flagge</button><button class="btn ghost" id="flagNo">Abbrechen</button></div></dialog>
 <dialog id="wdDlg"><h2>Wunschdoppel</h2><p class="hint" id="wdTxt"></p><div class="wdgrid" id="wdGrid"></div><div class="dact"><button class="btn win" id="wdSave">Speichern</button><button class="btn ghost" id="wdClear">Leeren</button><button class="btn ghost" id="wdNo">Abbrechen</button></div></dialog>
 <dialog id="resetDlg"><h2>Alles zurücksetzen</h2><p class="hint">Löscht alle Spieler, Scores, Statistiken und das laufende Spiel. Direkt danach holt „Rückgängig“ den Stand noch zurück. Zur Bestätigung RESET eintippen.</p><input id="resetIn" type="text" autocomplete="off" autocapitalize="characters" aria-label="RESET zur Bestätigung eintippen"><div class="dact"><button class="btn danger" id="resetGo" disabled>Alles löschen</button><button class="btn ghost" id="resetNo">Abbrechen</button></div>
 </dialog>
