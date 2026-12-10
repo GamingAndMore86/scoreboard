@@ -269,8 +269,8 @@
   function switchRow(on,attr,title,sub){
     return '<button type="button" class="swrow'+(on?' on':'')+'" role="switch" aria-checked="'+(on?'true':'false')+'" data-'+attr+'="1"><span>'+title+'<small>'+sub+'</small></span><i class="sw2"></i></button>';
   }
-  function pcTier(o,f){return f||(o<45?"bronze":o<65?"silver":o<80?"gold":"diamond");}
-  /* Finish-Bereich fürs Clutch-Zählen, je Rang aus dem Grundniveau (ohne Karte: Bronze): Bronze 40, Silber 80, Gold 120, Diamond 170 (ohne Double-Out 180). */
+  function pcTier(o,f){return f||(o<45?"bronze":o<65?"silver":o<80?"gold":o<90?"elite":"diamond");}
+  /* Finish-Bereich fürs Clutch-Zählen, je Rang aus dem Grundniveau (ohne Karte: Bronze): Bronze 40, Silber 80, Gold 120, Elite und Diamond 170 (ohne Double-Out 180). */
   function pcFin(p,dout){var r=p?ratingsOf(p):null,b=r?r.base:0,f=b<45?40:b<65?80:b<80?120:170;return f===170&&!dout?180:f;}
   function pcMini(p,on){
     var r=ratingsOf(p),col=colorOf(p),base='<button type="button" class="pmc'+(on?' on':'')+(r?' t-'+pcTier(r.ovr):' locked')+'" style="--pc:'+col+'" data-chip="'+p.id+'" aria-pressed="'+on+'" aria-label="'+esc(p.name)+(r?', OVR '+r.ovr:', Player Card gesperrt')+'">';
@@ -332,7 +332,7 @@
     var el=document.getElementById("pstrip");
     el.hidden=!players.length||picking||!!game;
     if(el.hidden){el.innerHTML="";return;}
-    var TN={bronze:"Bronze",silver:"Silber",gold:"Gold",diamond:"Diamond"};
+    var TN={bronze:"Bronze",silver:"Silber",gold:"Gold",elite:"Elite",diamond:"Diamond"};
     el.innerHTML='<div class="plabel">Spieler</div><div class="chips pchips">'+players.map(function(p){
       var r=ratingsOf(p),t=r?pcTier(r.ovr):null;
       return '<button type="button" class="pst'+(r?' t-'+t:' locked')+'" style="--pc:'+colorOf(p)+'" data-pst="'+p.id+'" title="Statistik öffnen" aria-label="'+esc(p.name)+(r?', OVR '+r.ovr+', '+TN[t]:', Player Card gesperrt')+', Statistik öffnen"><span class="pst-o">'+(r?r.ovr:'🔒')+'</span><span class="pst-id"><span class="pst-n"><i class="pst-d"></i>'+esc(p.name)+flagHtml(p)+'</span><span class="pst-t">'+(r?TN[t]:'Card gesperrt')+'</span></span></button>';
@@ -1309,8 +1309,9 @@
   }
   function trendGet(p){var dk=dayKey();if(!p.trend||p.trend.day!==dk||p.trend.v===undefined)p.trend={day:dk,v:trendCalc(p,dayStart())};return p.trend.v;}
   /* Datenglättung: Wenige Daten ziehen einen Teilwert zum Anker bzw. Erwartungswert, viele Daten setzen sich durch. */
-  /* Augenhöhe: Clutch und Mental zählen nur Spiele, in denen alle Spieler höchstens PC_FAIR Punkte auseinanderliegen; bis PC_FADE blendet das Gewicht linear aus. Clutch zählt zusätzlich nur knappe Legs (Verlierer im Finish-Bereich seines Rangs). */
-  var PC_FAIR=8,PC_FADE=12;
+  /* Augenhöhe (nur Clutch): Es zählen nur Spiele, in denen alle Spieler höchstens PC_FAIR Punkte auseinanderliegen; bis PC_FADE blendet das Gewicht linear aus. Mental zählt alle Matches ohne Augenhöhe-Filter. Clutch zählt zusätzlich nur knappe Legs (Verlierer im Finish-Bereich seines Rangs). */
+  var PC_FAIR=8,PC_FADE=12,PC_SL=45,PC_SM=35;
+  /* Mental: Die Erwartung kommt aus dem OVR-Abstand (Bradley-Terry). PC_SL = Skala für die Leg-Siegchance, PC_SM = Skala für die Match-Siegchance. Kleinere Skala = Abstand wirkt stärker. */
   function pcSm(v,n,k,a){return v==null?a:(v*n+a*k)/(n+k);}
   function pcRel(obs,exp,n,k,t){if(!(n>0)||obs==null)return 0;var r=(obs*n+exp*k)/(n+k);return pcV(r,t)-pcV(exp,t);}
   function pcFairW(ls){
@@ -1318,22 +1319,27 @@
     var gap=Math.max.apply(null,ls)-Math.min.apply(null,ls);
     return gap<=PC_FAIR?1:gap>=PC_FADE?0:(PC_FADE-gap)/(PC_FADE-PC_FAIR);
   }
-  /* Nach einem X01-Spiel: Gewicht der Augenhöhe bestimmen und Clutch-/Mental-Zähler gewichtet fortschreiben. */
+  /* Nach einem X01-Spiel: Clutch-Zähler mit Augenhöhe-Gewicht, Mental-Zähler ohne Filter (Gewicht 1) fortschreiben. */
   function fairMerge(ids,winId,gid){
     if(ids.length<2)return;
     var ls=ids.map(function(pid){var q=byId(pid),r=q&&ratingsOf(q);return r?r.base:null;}),w=pcFairW(ls);
-    if(w<=0)return;
-    var n=ids.length;
+    var n=ids.length,eq=ls.some(function(x){return x==null;});
+    var bt=function(S){var st=ls.map(function(x){return eq?1:Math.pow(10,x/S);}),sum=st.reduce(function(x,y){return x+y;},0);return st.map(function(x){return x/sum;});};
+    var PL=bt(PC_SL),PM=bt(PC_SM);
     ids.forEach(function(pid){
       var q=byId(pid);if(!q||!q.st)return;
       var s=q.st,gs=(game.gs&&game.gs[pid])||{},won=pid===winId?1:0,ldf=(game.fx&&game.fx.ldef&&game.fx.ldef[pid])||0;
-      var he=q.hist&&q.hist[q.hist.length-1];if(he&&he.g===gid){he.fw=Math.round(w*100)/100;he.e=Math.round(1000/n)/1000;}
-      var add=function(k,v){s[k]=(s[k]||0)+w*v;};
+      var ix=ids.indexOf(pid),pl=PL[ix],pm=PM[ix];
+      var he=q.hist&&q.hist[q.hist.length-1];if(he&&he.g===gid){he.fw=1;he.e=Math.round(pm*1000)/1000;}
+      var add=function(k,v,m){s[k]=(s[k]||0)+m*v;};
       var tl=gs.tl?1:0;
-      add("cg",tl);add("cwn",tl*won);add("cge",tl/n);
-      add("cdl",gs.tdl||0);add("cdlw",gs.tdlw||0);add("cbr",gs.tbH||0);add("cbra",gs.tbA||0);
-      add("ftbp",gs.tbp||0);add("ftbw",gs.tbw||0);
-      if(game.legs>1&&ldf>=2){add("fcmb",1);add("fcmw",won);}
+      if(w>0){
+        add("cg",tl,w);add("cwn",tl*won,w);add("cge",tl/n,w);
+        add("cdl",gs.tdl||0,w);add("cdlw",gs.tdlw||0,w);add("cbr",gs.tbH||0,w);add("cbra",gs.tbA||0,w);
+      }
+      var lp=gs.tbp||0;
+      add("ftbp",lp,1);add("ftbw",gs.tbw||0,1);add("ftbe",lp*pl,1);add("ftba",lp,1);
+      if(game.legs>1&&ldf>=2){add("fcmb",1,1);add("fcmw",won,1);add("fcme",Math.max(.01,Math.min(.6,.15*Math.pow(pl/.5,2))),1);add("fcma",1,1);}
     });
   }
   function ratingsOf(p){
@@ -1349,15 +1355,18 @@
     var chk=pcW([[pcSm(pcV(dq,PC_T.dq),p.dAtt||0,10,A),.65],[pcSm(pcV(hc,PC_T.hc),s.legs||0,4,A),.2],[pcSm(pcV(bull,PC_T.bu),all,60,A),.15]]);
     var con=pcW([[pcSm(pcV(cv,PC_T.cv),ga.length,6,A),.4],[pcSm(pcV(miss,PC_T.ms),all,60,A),.3],[pcSm(pcV(lo,PC_T.lo),s.sn||0,15,A),.3]]);
     var B=(.3*scr+.25*chk+.15*con)/.7;
-    /* Clutch und Mental: Basis + Über-/Unterleistung gegenüber dem Erwartungswert, nur Spiele auf Augenhöhe. */
+    /* Clutch (nur Augenhöhe) und Mental (alle Matches): Basis + Über-/Unterleistung gegenüber dem Erwartungswert. */
     var fg=s.cg||0,winObs=fg>0?(s.cwn||0)/fg*100:null,winExp=fg>0?(s.cge||0)/fg*100:50;
     var dec=(s.cdl||0)>0?s.cdlw/s.cdl*100:null,brk=(s.cbra||0)>0?s.cbr/s.cbra*100:null,cb=(s.ftbp||0)>0?s.ftbw/s.ftbp*100:null,cmq=(s.fcmb||0)>0?s.fcmw/s.fcmb*100:null;
     var an=0,aw=0,ae=0;
     for(var i=1;i<hs.length;i++){var h0=hs[i-1],h1=hs[i],wt=Math.min(h0.fw||0,h1.fw||0);if(!h0.w&&wt>0){an+=wt;ae+=wt*(h1.e||.5);if(h1.w)aw+=wt;}}
     var bnc=an>0?aw/an*100:null,bncE=an>0?ae/an*100:50;
+    /* Erwartungswerte aus dem OVR-Abstand; ältere Spiele ohne Erwartung gelten als gleich stark (50 % bzw. 15 %). */
+    var cbE=(s.ftbp||0)>0?((s.ftbe||0)+.5*Math.max(0,s.ftbp-(s.ftba||0)))/s.ftbp*100:50;
+    var cmE=(s.fcmb||0)>0?((s.fcme||0)+.15*Math.max(0,s.fcmb-(s.fcma||0)))/s.fcmb*100:15;
     var bust=(s.mtr||0)>0?s.mbu/s.mtr*100:null;
     var clt=B+.3*pcRel(brk,45,s.cbra||0,6,PC_T.br)+.4*pcRel(dec,50,s.cdl||0,4,PC_T.wr)+.3*pcRel(winObs,winExp,fg,8,PC_T.wr);
-    var mnt=pcW([[pcSm(pcV(bust,PC_T.bs),s.mtr||0,20,B),.3],[B+pcRel(bnc,bncE,an,6,PC_T.wr),.2],[B+pcRel(cb,50,s.ftbp||0,6,PC_T.br),.25],[B+pcRel(cmq,15,s.fcmb||0,5,PC_T.cm),.25]]);
+    var mnt=pcW([[pcSm(pcV(bust,PC_T.bs),s.mtr||0,20,B),.3],[B+pcRel(bnc,bncE,an,6,PC_T.wr),.2],[B+pcRel(cb,cbE,s.ftbp||0,6,PC_T.br),.25],[B+pcRel(cmq,cmE,s.fcmb||0,5,PC_T.cm),.25]]);
     var c={SCR:pcR(scr),CHK:pcR(chk),CON:pcR(con),CLT:pcR(clt),MNT:pcR(mnt)};
     var tnd=trendGet(p);
     var km={tr:tnd};
@@ -1375,11 +1384,45 @@
   }
   var pcuQ=[];
   document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-pcinfo]");if(b){var d=document.getElementById("pcInfoDlg");if(d&&!d.open)d.showModal();}});
+  var pcwT=[],pcwRaf=0;
+  function pcwClear(){pcwT.forEach(clearTimeout);pcwT=[];if(pcwRaf){cancelAnimationFrame(pcwRaf);pcwRaf=0;}}
+  /* Walkout: Rang, Land und Typ, Name, dann die Karte mit Blitz. Je höher der Rang, desto länger und größer die Inszenierung. Tippen überspringt. */
   function pcuNext(){
     var d=document.getElementById("pcuDlg");if(!d||d.open||!pcuQ.length)return;
     var id=pcuQ.shift(),p=byId(id),r=p&&ratingsOf(p);if(!r){pcuNext();return;}
-    d.innerHTML='<div class="pcu"><div class="pcu-t">Player Card<br>freigeschaltet</div><div class="pcu-s">'+esc(p.name)+' · '+sNum(r.darts)+' Darts gespielt</div><div class="pcu-c">'+pcCardHtml(p,r)+'</div><div class="dact"><button class="btn win" data-pcu="go" data-id="'+id+'">Zur Player Card</button><button class="btn ghost" data-pcu="close">Schließen</button></div></div>';
+    var tier=pcTier(r.ovr,r.tier),lv={bronze:0,silver:1,gold:2,elite:3,diamond:4}[tier]||0,f=flagOf(p);
+    var TC={bronze:"#c98a5a",silver:"#aab4c3",gold:"#f4b73f",elite:"#ffd86b",diamond:"#8fe9ff"}[tier];
+    var TN={bronze:"Bronze",silver:"Silber",gold:"Gold",elite:"Elite",diamond:"Diamond"}[tier];
+    var TIMES=[[.2,.9,1.4,2.0,3.3],[.2,.9,1.4,2.1,3.4],[.3,1.2,1.9,2.8,4.4],[.3,1.4,2.2,3.3,5.0],[.3,1.5,2.4,3.6,5.4]][lv];
+    var np=[0,8,16,26,40][lv],parts="";
+    for(var i=0;i<np;i++){var an=Math.random()*6.2832,di=110+Math.random()*230;parts+='<s style="--x:'+Math.round(Math.cos(an)*di)+'px;--y:'+Math.round(Math.sin(an)*di)+'px;--d:'+(.9+Math.random()*.9).toFixed(2)+'s;--z:'+(3+Math.random()*5).toFixed(1)+'px"></s>';}
+    d.style.setProperty("--tc",TC);
+    d.innerHTML='<div class="pcu pcw lv'+lv+'" style="--tc:'+TC+'"><div class="pcw-bg"></div><i class="pcw-rays"></i><i class="pcw-ring"></i><i class="pcw-ring r2"></i><div class="pcw-parts">'+parts+'</div>'+
+      '<div class="pcw-intro"><div class="pcw-tier">'+TN+'</div><div class="pcw-line">'+(f?f[2]+' '+esc(f[1]):'')+'</div><div class="pcw-line a">'+esc(r.arch||'')+'</div><div class="pcw-name">'+esc(p.name)+'</div></div>'+
+      '<div class="pcw-head">Player Card freigeschaltet</div>'+
+      '<div class="pcw-card"><div class="pcw-in">'+pcCardHtml(p,r)+'<i class="pcw-shine"></i></div></div>'+
+      '<div class="dact pcw-act"><button class="btn win" data-pcu="go" data-id="'+id+'">Zur Player Card</button><button class="btn ghost" data-pcu="close">Schließen</button></div>'+
+      '<div class="pcw-hint">Tippen zum Überspringen</div><i class="pcw-flash"></i></div>';
+    var w=d.querySelector(".pcw"),ob=d.querySelector(".pcw-card .pc-ovr b"),done=0;
+    if(ob)ob.textContent="0";
+    function go(n){
+      for(var k=1;k<=n;k++)w.classList.add("s"+k);
+      if(n>=4&&!done){
+        done=1;
+        if(ob){
+          if(w.classList.contains("skip"))ob.textContent=r.ovr;
+          else{var t0=performance.now();(function fr(t){var q=Math.min(1,(t-t0)/900);ob.textContent=Math.round(r.ovr*(1-Math.pow(1-q,3)));if(q<1)pcwRaf=requestAnimationFrame(fr);else pcwRaf=0;})(t0);}
+        }
+        if(lv>=2&&!w.classList.contains("skip")){w.classList.add("shake");try{if(navigator.vibrate)navigator.vibrate(lv>=3?[40,30,80]:[40]);}catch(e){}}
+      }
+    }
+    w.addEventListener("click",function(e){
+      if(e.target.closest("[data-pcu]")||w.classList.contains("s5"))return;
+      pcwClear();w.classList.add("skip");go(5);
+    });
     d.showModal();
+    if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){w.classList.add("skip");go(5);return;}
+    TIMES.forEach(function(t,i){pcwT.push(setTimeout(function(){go(i+1);},t*1000));});
   }
   (function(){
     var d=document.getElementById("pcuDlg");if(!d)return;
@@ -1390,7 +1433,7 @@
         document.body.style.overflow="hidden";renderStats();document.getElementById("stats").scrollTop=0;
       }else d.close();
     });
-    d.addEventListener("close",function(){setTimeout(pcuNext,150);});
+    d.addEventListener("close",function(){pcwClear();setTimeout(pcuNext,150);});
   })();
   function dlHtml(d){return d==null?'':(d>0?'<em class="dl up">+'+d+'</em>':d<0?'<em class="dl dn">−'+Math.abs(d)+'</em>':'<em class="dl eq">±0</em>');}
   function pcCardHtml(p,r,D){
@@ -1421,7 +1464,7 @@
     return '<button type="button" class="pch-tr '+cls+'" data-trend="1" title="Performance Trend: tippen für Erklärung" aria-label="Performance Trend '+(t.dir>0?"steigend":t.dir<0?"fallend":"stabil")+', tippen für Erklärung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+ln+'</svg></button>';
   }
   function pcHeroHtml(p,r){
-    var tier=pcTier(r.ovr),tn={bronze:"Bronze",silver:"Silber",gold:"Gold",diamond:"Diamond"}[tier];
+    var tier=pcTier(r.ovr),tn={bronze:"Bronze",silver:"Silber",gold:"Gold",elite:"Elite",diamond:"Diamond"}[tier];
     return '<section class="pch t-'+tier+'" style="--pc:'+colorOf(p)+'">'+pcTrendHtml(r)+'<button type="button" class="pch-info" data-pcinfo="1" aria-label="Erklärung zur Player Card" title="Erklärung">?</button>'+
       '<div class="pch-ovr"><b>'+r.ovr+'</b><span>OVR</span></div>'+
       '<div class="pch-id"><div class="pch-tier">'+tn+'-Card</div><div class="pch-name"><i class="dot2"></i>'+esc(p.name)+'<button type="button" class="pch-flag'+(flagOf(p)?'':' empty')+'" data-sx="flag" title="'+(flagOf(p)?flagOf(p)[1]+' · ändern':'Nationalflagge wählen')+'" aria-label="Nationalflagge wählen">'+(flagOf(p)?flagOf(p)[2]:'+')+'</button></div>'+(r.arch?'<div class="pch-arch">'+esc(r.arch)+'</div>':'')+''+(function(){var q=pcQual(r);return '<div class="pch-q q-'+q.cls+'" title="'+sNum(r.darts)+' Darts in '+r.g+(r.g===1?' Spiel':' Spielen')+'"><i></i><i></i><i></i><span>'+q.l+'</span></div>';})()+'</div>'+
@@ -1443,7 +1486,7 @@
       return '<div class="pccol'+(q[0]===top?' best':'')+'"><div class="pcc-h"><span class="pcc-code">'+q[0]+'</span><span class="pcc-name">'+q[1]+'</span><b class="pcc-v">'+(v==null?"–":v)+'</b><i class="pcc-bar"><u style="width:'+(v||0)+'%"></u></i></div>'+
         r.rows[q[0]].map(function(x){return '<div class="pcc-r"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>';}).join("")+'</div>';
     }).join("");
-    return pcHeroHtml(p,r)+'<div class="pccols">'+cols+'</div><p class="note2">Clutch und Mental zählen nur Spiele gegen ähnlich starke Gegner (±8 OVR) und sind als Plus oder Minus zu deinem Grundniveau gerechnet. Clutch zählt nur knappe Legs, in denen der Verlierer im Finish-Bereich seines Rangs war (Bronze bis 40, Silber bis 80, Gold bis 120, Diamond bis 170). Je mehr Daten, desto genauer.</p>';
+    return pcHeroHtml(p,r)+'<div class="pccols">'+cols+'</div><p class="note2">Clutch zählt nur Spiele gegen ähnlich starke Gegner (±8 OVR), Mental zählt alle Matches und vergleicht dich mit der Erwartung aus dem OVR-Abstand zu deinen Gegnern. Beide sind als Plus oder Minus zu deinem Grundniveau gerechnet. Clutch zählt nur knappe Legs, in denen der Verlierer im Finish-Bereich seines Rangs war (Bronze bis 40, Silber bis 80, Gold bis 120, Elite und Diamond bis 170). Je mehr Daten, desto genauer.</p>';
   }
   function pcDevHtml(p,r){
     var pts=(p.pch||[]).slice(-40),n=pts.length,keys=["OVR"].concat(PC_CATS.map(function(q){return q[0];}));
@@ -1776,20 +1819,25 @@
     while(p.hist.length>400){var o=p.hist.shift();p.hb=p.hb||{pts:0,dn:0,n:0};p.hb.pts+=o.pts;p.hb.dn+=o.dn;p.hb.n+=1;}
   }
   function histOf(p){return (p.hist||[]).filter(function(h){return h.dn>0;}).sort(function(a,b){return a.t-b.t;});}
+  /* Entwicklung wie der Trendpfeil: ein Punkt pro Spieltag (Tageswechsel 5 Uhr). Der heutige Tag erscheint erst nach dem Tageswechsel, wenn er komplett ausgewertet wird. */
+  function dayKeyAt(t){var d=new Date(t-5*3600*1000);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
   function seriesOf(p,range,mode){
-    var sc=mode==="sc",h=histOf(p),cp=sc?0:((p.hb&&p.hb.pts)||0),cd=sc?0:((p.hb&&p.hb.dn)||0),off=sc?0:((p.hb&&p.hb.n)||0);
+    var sc=mode==="sc",h=histOf(p),cp=sc?0:((p.hb&&p.hb.pts)||0),cd=sc?0:((p.hb&&p.hb.dn)||0),cut=dayStart();
     if(sc)h=h.filter(function(g){return g.sd>0;}).map(function(g){return {t:g.t,g:g.g,pts:g.sp,dn:g.sd,w:g.w};});
-    var all=h.map(function(g,i){
-      cp+=g.pts;cd+=g.dn;
-      return {i:off+i+1,t:g.t,g:g.g,avg:g.pts/g.dn*3,cum:cd?cp/cd*3:0,pts:g.pts,dn:g.dn,w:g.w};
+    h=h.filter(function(g){return g.t<cut;});
+    var days=[],cur=null;
+    h.forEach(function(g){var k=dayKeyAt(g.t);if(!cur||cur.k!==k){cur={k:k,t:g.t,pts:0,dn:0,w:0,gn:0};days.push(cur);}cur.pts+=g.pts;cur.dn+=g.dn;cur.w+=g.w?1:0;cur.gn++;});
+    var all=days.map(function(d,i){
+      cp+=d.pts;cd+=d.dn;
+      return {i:i+1,t:d.t,avg:d.pts/d.dn*3,cum:cd?cp/cd*3:0,pts:d.pts,dn:d.dn,w:d.w,gn:d.gn};
     });
     var n=range==="all"?all.length:Math.min(parseInt(range,10),all.length);
     return {all:all,win:all.slice(all.length-n)};
   }
   function kpisOf(win){
-    var sp=0,sd=0,best=null,worst=null,w=0;
-    win.forEach(function(g){sp+=g.pts;sd+=g.dn;if(best===null||g.avg>best)best=g.avg;if(worst===null||g.avg<worst)worst=g.avg;w+=g.w;});
-    return {n:win.length,avg:sd?sp/sd*3:null,best:best,worst:worst,wins:w,cum:win.length?win[win.length-1].cum:null};
+    var sp=0,sd=0,best=null,worst=null,w=0,gn=0;
+    win.forEach(function(g){sp+=g.pts;sd+=g.dn;if(best===null||g.avg>best)best=g.avg;if(worst===null||g.avg<worst)worst=g.avg;w+=g.w;gn+=g.gn;});
+    return {gn:gn,n:win.length,avg:sd?sp/sd*3:null,best:best,worst:worst,wins:w,cum:win.length?win[win.length-1].cum:null};
   }
   function niceStep(r){var p=Math.pow(10,Math.floor(Math.log(r)/Math.LN10)),f=r/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p;}
   function dShort(t){return new Date(t).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});}
@@ -1830,27 +1878,27 @@
   function chartBox(title,svg,legend){
     return '<div class="chartbox"><div class="chtitle">'+title+'</div>'+svg+'<div class="chtip">Tippe oder wische über das Diagramm für Details</div>'+(legend||'')+'</div>';
   }
-  function tipAvg(name,g){return name+" · Spiel "+g.i+" · "+dShort(g.t)+" · Ø "+fmt(g.avg)+" · "+sNum(g.pts)+" Punkte in "+g.dn+" Darts · "+(g.w?"Sieg":"Niederlage");}
-  function tipCum(name,g){return name+" · nach Spiel "+g.i+" · kumuliert Ø "+fmt(g.cum);}
+  function tipAvg(name,g){return name+" · Tag "+g.i+" · "+dShort(g.t)+" · Ø "+fmt(g.avg)+" · "+sNum(g.pts)+" Punkte in "+g.dn+" Darts · "+g.gn+(g.gn===1?" Spiel":" Spiele")+", "+g.w+(g.w===1?" Sieg":" Siege");}
+  function tipCum(name,g){return name+" · nach Tag "+g.i+" · kumuliert Ø "+fmt(g.cum);}
   function devHtml(p){
     var cmp=statCmp?byId(statCmp):null;if(cmp&&cmp.id===p.id)cmp=null;
     var others=players.filter(function(q){return q.id!==p.id;});
-    var h='<div class="sdev"><div class="sh3">Scoring-Entwicklung</div><div class="ctl">'+segHtml([["all","Gesamt"],["10","Letzte 10"],["5","Letzte 5"]],statRange,"sr")+segHtml([["all","Alle Darts"],["sc","Nur Scoring"]],statMode,"sm");
+    var h='<div class="sdev"><div class="sh3">Scoring-Entwicklung</div><div class="ctl">'+segHtml([["all","Gesamt"],["10","Letzte 10 Tage"],["5","Letzte 5 Tage"]],statRange,"sr")+segHtml([["all","Alle Darts"],["sc","Nur Scoring"]],statMode,"sm");
     if(others.length){
       h+='<div class="cmpsel"><span>Vergleich mit</span><div class="chips"><button class="chip'+(cmp?'':' on')+'" style="--pc:var(--gold)" data-sc="none"><i class="cd"></i>Keiner</button>'+
         others.map(function(q){return '<button class="chip'+(cmp&&cmp.id===q.id?' on':'')+'" style="--pc:'+colorOf(q)+'" data-sc="'+q.id+'"><i class="cd"></i>'+esc(q.name)+'</button>';}).join("")+'</div></div>';
     }
     h+='</div>';
     var SA=seriesOf(p,statRange,statMode);
-    var foot='<p class="note2">Kumuliert Ø = alle erzielten Punkte geteilt durch alle geworfenen Darts bis zu diesem Spiel, also nicht der Mittelwert der Spiel-Durchschnitte. Es zählen nur abgeschlossene Darts-Spiele, Training zählt nicht. Der Zeitraum filtert die Anzeige, der kumulierte Wert rechnet immer ab dem ersten Spiel.</p>'+(statMode==="sc"?'<p class="note2">Scoring-Ø: nur Aufnahmen, die mit einem Rest über 170 beginnen, also vor dem möglichen Finish. Verpasste Doppel und Busts am Ende zählen nicht mit. Gewertet werden nur Spiele ab 501, aufgezeichnet ab diesem Update; die Spielnummer zählt nur diese Spiele.</p>':"");
-    var none=function(n){if(statMode==="sc")return '<p class="hint">Für '+esc(n)+' gibt es noch keine Scoring-Daten. Sie werden bei neuen Spielen ab 501 aufgezeichnet.</p>';return '<p class="hint">Für '+esc(n)+' gibt es noch keine gewerteten Spiele. Hier erscheinen abgeschlossene Darts-Spiele mit mehreren Spielern, aufgezeichnet ab diesem Update. Training zählt nicht.</p>';};
+    var foot='<p class="note2">Pro Spieltag gibt es einen Punkt. Alle Spiele eines Tages werden zusammengefasst und erst nach dem Tageswechsel um 5 Uhr ausgewertet, genau wie beim Trendpfeil. Kumuliert Ø = alle erzielten Punkte geteilt durch alle geworfenen Darts bis zu diesem Tag, also nicht der Mittelwert der Tages-Durchschnitte. Es zählen nur abgeschlossene Darts-Spiele, Training zählt nicht. Der Zeitraum filtert die Anzeige, der kumulierte Wert rechnet immer ab dem ersten Spiel.</p>'+(statMode==="sc"?'<p class="note2">Scoring-Ø: nur Aufnahmen, die mit einem Rest über 170 beginnen, also vor dem möglichen Finish. Verpasste Doppel und Busts am Ende zählen nicht mit. Gewertet werden nur Spiele ab 501, aufgezeichnet ab diesem Update; die Spielnummer zählt nur diese Spiele.</p>':"");
+    var none=function(n){if(statMode==="sc")return '<p class="hint">Für '+esc(n)+' gibt es noch keine Scoring-Daten. Sie werden bei neuen Spielen ab 501 aufgezeichnet.</p>';return '<p class="hint">Für '+esc(n)+' gibt es noch keine gewerteten Spiele. Hier erscheinen abgeschlossene Darts-Spiele mit mehreren Spielern, aufgezeichnet ab diesem Update. Training zählt nicht. Heutige Spiele erscheinen nach dem Tageswechsel um 5 Uhr.</p>';};
     if(!cmp){
       if(!SA.all.length)return h+none(p.name)+'</div>';
       var k=kpisOf(SA.win);
-      h+='<div class="kpis">'+tile("Ø im Zeitraum",fmt(k.avg),k.n+(k.n===1?" Spiel":" Spiele"),true)+tile("Kumuliert Ø",fmt(k.cum),"seit dem ersten Spiel",true)+tile("Bestes Spiel",fmt(k.best),"")+tile("Schwächstes Spiel",fmt(k.worst),"")+tile("Siege",k.wins+" / "+k.n,"im Zeitraum")+'</div>';
-      var c1=lineChart([{color:colorOf(p),pts:SA.win.map(function(g){return {x:g.i,y:g.avg,tip:tipAvg(p.name,g)};})}],"Spiel Nr.");
-      var c2=lineChart([{color:"var(--gold)",pts:SA.win.map(function(g){return {x:g.i,y:g.cum,tip:tipCum(p.name,g)};})}],"Spiel Nr.");
-      return h+'<div class="chgrid">'+chartBox(statMode==="sc"?"Scoring-Ø pro Spiel":"Ø pro Spiel",c1,"")+chartBox(statMode==="sc"?"Kumulierter Scoring-Ø":"Kumulierter Ø",c2,"")+'</div>'+foot+'</div>';
+      h+='<div class="kpis">'+tile("Ø im Zeitraum",fmt(k.avg),k.n+(k.n===1?" Spieltag":" Spieltage")+" · "+k.gn+(k.gn===1?" Spiel":" Spiele"),true)+tile("Kumuliert Ø",fmt(k.cum),"seit dem ersten Spiel",true)+tile("Bester Tag",fmt(k.best),"")+tile("Schwächster Tag",fmt(k.worst),"")+tile("Siege",k.wins+" / "+k.gn,"im Zeitraum")+'</div>';
+      var c1=lineChart([{color:colorOf(p),pts:SA.win.map(function(g){return {x:g.i,y:g.avg,tip:tipAvg(p.name,g)};})}],"Spieltag Nr.");
+      var c2=lineChart([{color:"var(--gold)",pts:SA.win.map(function(g){return {x:g.i,y:g.cum,tip:tipCum(p.name,g)};})}],"Spieltag Nr.");
+      return h+'<div class="chgrid">'+chartBox(statMode==="sc"?"Scoring-Ø pro Spieltag":"Ø pro Spieltag",c1,"")+chartBox(statMode==="sc"?"Kumulierter Scoring-Ø":"Kumulierter Ø",c2,"")+'</div>'+foot+'</div>';
     }
     var SB=seriesOf(cmp,statRange,statMode);
     if(!SA.all.length)return h+none(p.name)+'</div>';
@@ -1860,14 +1908,14 @@
     var legend='<div class="legend"><span style="--c:'+ca+'">'+esc(p.name)+'</span><span style="--c:'+cb+'">'+esc(cmp.name)+'</span></div>';
     var d1=lineChart([
       {color:ca,pts:SA.win.map(function(g,j){return {x:j+1,y:g.avg,tip:tipAvg(p.name,g)};})},
-      {color:cb,pts:SB.win.map(function(g,j){return {x:j+1,y:g.avg,tip:tipAvg(cmp.name,g)};})}],"Spiel im Zeitraum");
+      {color:cb,pts:SB.win.map(function(g,j){return {x:j+1,y:g.avg,tip:tipAvg(cmp.name,g)};})}],"Spieltag im Zeitraum");
     var d2=lineChart([
       {color:ca,pts:SA.win.map(function(g,j){return {x:j+1,y:g.cum,tip:tipCum(p.name,g)};})},
-      {color:cb,pts:SB.win.map(function(g,j){return {x:j+1,y:g.cum,tip:tipCum(cmp.name,g)};})}],"Spiel im Zeitraum");
+      {color:cb,pts:SB.win.map(function(g,j){return {x:j+1,y:g.cum,tip:tipCum(cmp.name,g)};})}],"Spieltag im Zeitraum");
     var hb=histOf(cmp),shared=histOf(p).filter(function(a){return a.g&&hb.some(function(b){return b.g===a.g;});});
     var wA=0,wB=0;
     shared.forEach(function(a){var b=hb.filter(function(x){return x.g===a.g;})[0];if(a.w)wA++;if(b&&b.w)wB++;});
-    var rows=[["Spiele im Zeitraum",kA.n,kB.n,0,0],["Ø im Zeitraum",kA.avg,kB.avg,1,1],["Kumuliert Ø",kA.cum,kB.cum,1,1],["Bestes Spiel",kA.best,kB.best,1,1],["Schwächstes Spiel",kA.worst,kB.worst,1,1],["Siege im Zeitraum",kA.wins,kB.wins,1,0]];
+    var rows=[["Spieltage im Zeitraum",kA.n,kB.n,0,0],["Ø im Zeitraum",kA.avg,kB.avg,1,1],["Kumuliert Ø",kA.cum,kB.cum,1,1],["Bester Tag",kA.best,kB.best,1,1],["Schwächster Tag",kA.worst,kB.worst,1,1],["Siege im Zeitraum",kA.wins,kB.wins,1,0]];
     var tb='<div class="cmpwrap" style="margin:16px 0"><table class="cmp"><thead><tr><th></th><th style="--pc:'+ca+'"><i class="dot2"></i>'+esc(p.name)+'</th><th style="--pc:'+cb+'"><i class="dot2"></i>'+esc(cmp.name)+'</th></tr></thead><tbody>';
     rows.forEach(function(r){
       var a=r[1],b=r[2],best=(r[3]&&a!==null&&b!==null&&a!==b)?(a>b?0:1):-1,f=function(v){return v===null?"–":(r[4]?fmt(v):String(v));};
@@ -1875,7 +1923,7 @@
     });
     tb+='</tbody></table></div>';
     var duel='<div class="kpis">'+tile("Direktduell",shared.length?wA+" : "+wB:"–",shared.length?"in "+shared.length+" gemeinsamen Spielen (gesamt)":"noch keine gemeinsamen Spiele",shared.length>0)+'</div>';
-    return h+duel+tb+'<div class="chgrid">'+chartBox(statMode==="sc"?"Scoring-Ø pro Spiel":"Ø pro Spiel",d1,legend)+chartBox(statMode==="sc"?"Kumulierter Scoring-Ø":"Kumulierter Ø",d2,legend)+'</div>'+foot+'</div>';
+    return h+duel+tb+'<div class="chgrid">'+chartBox(statMode==="sc"?"Scoring-Ø pro Spieltag":"Ø pro Spieltag",d1,legend)+chartBox(statMode==="sc"?"Kumulierter Scoring-Ø":"Kumulierter Ø",d2,legend)+'</div>'+foot+'</div>';
   }
   document.getElementById("sx").addEventListener("click",function(e){
     var r=e.target.closest("[data-sr]");if(r){statRange=r.dataset.sr;renderStats();return;}
